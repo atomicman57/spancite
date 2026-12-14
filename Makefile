@@ -2,8 +2,8 @@
 check: lint test
 lint:
 	uv lock --check
-	uv run ruff check .
-	uv run ruff format --check .
-	uv run mypy src
+	uv run --all-extras ruff check .
+	uv run --all-extras ruff format --check .
+	uv run --all-extras mypy src
 test:
-	uv run pytest -q
+	uv run --all-extras pytest -q
