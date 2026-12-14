@@ -1,0 +1,20 @@
+distractors:
+- deploy_regression
+id: synthetic-06-config_change
+injection: null
+key_evidence:
+- match:
+    kind: span
+    status_attr:
+      error.type: config_change
+  name: fault
+no_root_cause: false
+provenance: Synthetic generator seed 7731; never captured or model-recorded.
+relevant:
+- kind: span
+  status_attr:
+    error.type: config_change
+root_cause:
+  category: config_change
+  entities:
+  - receiver.example.test

@@ -1,0 +1,20 @@
+distractors:
+- deploy_regression
+id: synthetic-05-worker_crash
+injection: null
+key_evidence:
+- match:
+    kind: span
+    status_attr:
+      error.type: worker_crash
+  name: fault
+no_root_cause: false
+provenance: Synthetic generator seed 7731; never captured or model-recorded.
+relevant:
+- kind: span
+  status_attr:
+    error.type: worker_crash
+root_cause:
+  category: worker_crash
+  entities:
+  - receiver.example.test

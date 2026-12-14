@@ -5,7 +5,12 @@ description = "Read-only OpenTelemetry incident investigation with verified evid
 requires-python = ">=3.12"
 license = "MIT"
 readme = "README.md"
-dependencies = ["pydantic>=2.14,<3", "pydantic-settings>=2.16,<3", "typer>=0.29,<1"]
+dependencies = [
+    "pydantic>=2.14,<3",
+    "pydantic-settings>=2.16,<3",
+    "pyyaml>=6.0.4",
+    "typer>=0.29,<1",
+]
 [project.scripts]
 spancite = "spancite.cli:app"
 [build-system]
