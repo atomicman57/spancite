@@ -4,6 +4,8 @@ Read-only incident investigation for OpenTelemetry data. Every retained claim ci
 
 SpanCite is a personal reference project, single-tenant and single-node. It has not been deployed to production. [Datadog Bits AI SRE](https://www.datadoghq.com/product/bits-ai/), [Resolve AI](https://resolve.ai/) and [HolmesGPT](https://github.com/HolmesGPT/holmesgpt) address broader production needs. This project keeps the investigator, grounding contract and evaluation code small enough to inspect.
 
+**Live demo:** [read-only offline demo](https://spancite-demo-blessing-philips-projects.vercel.app) of the bundled sample. No model key and no paid API calls.
+
 ## What it does
 
 - Accepts OTLP/HTTP JSON spans and logs, including bounded gzip bodies, into SQLite STRICT tables with WAL and FTS5 substring search.
