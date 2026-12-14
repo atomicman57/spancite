@@ -22,3 +22,9 @@ jobs:
       - run: uv sync --locked --python ${{ matrix.python }} --all-extras
       - run: make check
       - run: uv run pip-audit
+      - name: Verifier guard and grader branch coverage
+        run: uv run pytest -q --cov=spancite.agent.verify --cov=spancite.agent.guard --cov=spancite.evals.graders --cov-branch --cov-fail-under=100
+      - name: Deterministic fixtures
+        run: uv run python tools/gen_scenarios.py && git diff --exit-code -- scenarios
+      - name: Free offline gate
+        run: uv run python tools/offline_gate.py | tee -a "$GITHUB_STEP_SUMMARY"
