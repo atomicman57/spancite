@@ -43,7 +43,7 @@ def create_app(settings: Settings, factory: Callable[[], Provider] | None = None
     if settings.bearer_token is None or not settings.bearer_token.get_secret_value():
         raise ValueError("Set SPANCITE_BEARER_TOKEN before serving HTTP")
     tasks: set[asyncio.Task[None]] = set()
-    spend = SpendBudget(settings.daily_max_cost_usd, daily=True)
+    spend = SpendBudget(settings.daily_max_cost_usd, daily=True, database=settings.database)
 
     def configured_provider() -> Provider:
         if settings.provider == "replay":
@@ -83,6 +83,7 @@ def create_app(settings: Settings, factory: Callable[[], Provider] | None = None
         BearerMiddleware,
         token=settings.bearer_token.get_secret_value(),
         max_body_bytes=settings.max_body_bytes,
+        otlp_requests_per_second=settings.otlp_requests_per_second,
     )
 
     @app.get("/healthz")

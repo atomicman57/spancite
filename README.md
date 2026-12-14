@@ -111,7 +111,20 @@ and failed calls with unknown usage retain their conservative reservation.
 `SPANCITE_PRICES_FILE` selects a reviewed price table. Do not enable live calls without
 budget authorization. The app shares one `SpendBudget` across investigations, with
 `SPANCITE_DAILY_MAX_COST_USD` defaulting to $1 and resetting on the next dispatch
-after midnight UTC. This cap is per app process and starts fresh on restart.
+after midnight UTC. SQLite persists daily spend and in-flight reservations in
+`SPANCITE_DATABASE`, shared by app processes using that database. Restarts retain
+reservations for calls with unknown billed usage. Calls settle against their UTC
+dispatch day, including calls that finish after midnight.
+
+The per-investigation cap admits calls using an estimate and can overshoot by one
+call's estimate error. The next call is blocked after the cap is reached. Transient
+retries wait at most 30 seconds and fail before waiting when the remaining time or
+spend budget cannot admit another attempt.
+
+OTLP ingest has a separate per-token bucket, defaulting to 1,000 requests per second
+with a 1,000-request burst across traces and logs. Configure
+`SPANCITE_OTLP_REQUESTS_PER_SECOND` to change it, or set it to `null` to disable
+the ingest limit. Interactive endpoints retain their separate request limit.
 
 Live evaluation defaults to k=5 and a shared $1 cap. Nightly CI reads the repository
 variable `SPANCITE_NIGHTLY_MAX_USD`, defaulting to 1. Raising it is the owner's

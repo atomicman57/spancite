@@ -15,7 +15,7 @@ def briefing(incident: Incident, tools: Tools) -> Result:
             (incident.start, incident.end),
         ).fetchall()
     logs = []
-    invalid = bool(spikes.error or deploys.error)
+    invalid = False
     for row in rows:
         try:
             attrs = load_attributes(row["attrs"])
@@ -38,8 +38,17 @@ def briefing(incident: Incident, tools: Tools) -> Result:
         Result(
             items=items,
             total_matched=spikes.total_matched + len(rows) + deploys.total_matched,
-            truncated=invalid or spikes.truncated or deploys.truncated,
-            error="invalid_stored_data" if invalid else None,
-            hint="Partial result: skipped malformed rows." if invalid else "",
+            truncated=invalid
+            or bool(spikes.error or deploys.error)
+            or spikes.truncated
+            or deploys.truncated,
+            error="invalid_stored_data" if invalid else spikes.error or deploys.error,
+            hint="Partial result: skipped malformed rows."
+            if invalid
+            else "; ".join(
+                f"{name}: {result.error or result.hint or 'truncated'}"
+                for name, result in (("list_error_spikes", spikes), ("correlate_deploys", deploys))
+                if result.error or result.truncated
+            ),
         )
     )

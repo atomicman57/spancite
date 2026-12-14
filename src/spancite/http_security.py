@@ -12,7 +12,11 @@ auth_identity: ContextVar[str] = ContextVar("auth_identity", default="stdio")
 
 class BearerMiddleware:
     def __init__(
-        self, app: ASGIApp, token: str | tuple[str, ...], max_body_bytes: int = 4 * 1024 * 1024
+        self,
+        app: ASGIApp,
+        token: str | tuple[str, ...],
+        max_body_bytes: int = 4 * 1024 * 1024,
+        otlp_requests_per_second: float | None = 1000.0,
     ):
         if not token:
             raise ValueError("HTTP requires a non-empty bearer token")
@@ -22,6 +26,19 @@ class BearerMiddleware:
         self.limiters = {
             hashlib.sha256(t.encode()).hexdigest(): RateLimiter(time.monotonic) for t in self.tokens
         }
+
+        self.otlp_limiters = (
+            {
+                identity: RateLimiter(
+                    time.monotonic,
+                    capacity=max(1, int(otlp_requests_per_second)),
+                    rate=otlp_requests_per_second,
+                )
+                for identity in self.limiters
+            }
+            if otlp_requests_per_second is not None
+            else {}
+        )
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "http" and (
@@ -50,7 +67,8 @@ class BearerMiddleware:
                 return
             identity = hashlib.sha256(matched.encode()).hexdigest()
             otlp = scope.get("path") in ("/v1/traces", "/v1/logs")
-            if not otlp and not self.limiters[identity].allow():
+            limiter = self.otlp_limiters.get(identity) if otlp else self.limiters[identity]
+            if limiter is not None and not limiter.allow():
                 await self.reject(send, 429, b'{"error":"rate_limited"}')
                 return
             if scope.get("method") == "POST" and not otlp:
@@ -69,7 +87,14 @@ class BearerMiddleware:
                     if not message.get("more_body", False):
                         break
 
+                original_receive = receive
+                delivered = False
+
                 async def buffered() -> Message:
+                    nonlocal delivered
+                    if delivered:
+                        return await original_receive()
+                    delivered = True
                     return {"type": "http.request", "body": b"".join(chunks), "more_body": False}
 
                 receive = buffered

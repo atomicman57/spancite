@@ -60,6 +60,7 @@ def verify(
                             == normalized(item.text)
                             == normalized(current.text)
                             and bool(normalized(claim.quote))
+                            and item.origin == current.origin == "structured"
                         )
                     )
                     or normalized(claim.quote) not in normalized(item.text)
