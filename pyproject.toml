@@ -6,11 +6,16 @@ requires-python = ">=3.12"
 license = "MIT"
 readme = "README.md"
 dependencies = [
+    "fastapi>=0.168,<1",
     "mcp>=2.3,<3",
+    "opentelemetry-sdk>=1.46.1,<2",
+    "prometheus-client>=0.26.0",
     "pydantic>=2.14,<3",
     "pydantic-settings>=2.16,<3",
     "pyyaml>=6.0.4",
+    "structlog>=26.1,<27",
     "typer>=0.29,<1",
+    "uvicorn>=0.56,<1",
 ]
 [project.scripts]
 spancite = "spancite.cli:app"
@@ -37,4 +42,5 @@ strict = true
 plugins = ["pydantic.mypy"]
 [tool.pytest.ini_options]
 asyncio_mode = "strict"
+asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]

@@ -12,6 +12,8 @@ from spancite.agent.prompt import PROMPT, SUBMIT
 from spancite.agent.report import Incident, Report, empty_report
 from spancite.agent.verify import Verification, verify
 from spancite.providers.base import CompletionRequest, Message, Provider, ToolCall, Usage
+from spancite.telemetry import tools as tool_metric
+from spancite.telemetry import tracer
 from spancite.tools.models import Evidence, Result
 from spancite.tools.registry import AGENT_TOOLS, Tools, specs
 
@@ -70,6 +72,7 @@ async def investigate(
             if call.name in AGENT_TOOLS
             else Result(error="unknown_tool")
         )
+        tool_metric.labels(call.name, result.error or "ok").inc()
         ledger.add(result)
         cache[key] = result
         return result
@@ -91,7 +94,8 @@ async def investigate(
             async with asyncio.timeout(
                 max(0.001, limits.wall_clock_seconds - (clock() - budget.started))
             ):
-                reply = await provider.complete(request)
+                with tracer.start_as_current_span("chat " + provider.name):
+                    reply = await provider.complete(request)
         except TimeoutError:
             outcome = "wall_clock"
             return finish(empty_report("budget_exhausted", outcome))
