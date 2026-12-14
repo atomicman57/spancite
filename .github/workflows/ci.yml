@@ -2,9 +2,21 @@ name: ci
 on: [pull_request]
 permissions:
   contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  scope:
+  test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        python: ['3.12', '3.13', '3.14']
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - run: test -s LICENSE && test -s README.md && test -s docs/adr/0001-why-spancite.md
+      - name: Install pinned uv
+        run: pipx install uv==0.13.15
+      - run: uv python install ${{ matrix.python }}
+      - run: uv sync --locked --python ${{ matrix.python }} --all-extras
+      - run: make check
+      - run: uv run pip-audit
