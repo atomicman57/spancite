@@ -1,0 +1,24 @@
+{
+  "request_hash": "77d205348fde4a320c834b3581d99a1b912d860990653b9cdcc60ddf0ec52d03",
+  "response": {
+    "calls": [
+      {
+        "arguments": {
+          "around": 1700000000000000000
+        },
+        "id": "deploys",
+        "name": "correlate_deploys"
+      }
+    ],
+    "provider_state": [],
+    "stop_reason": "tool_use",
+    "text": "",
+    "usage": {
+      "cached_input_tokens": 0,
+      "cost_usd": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    }
+  },
+  "source": "synthetic-scripted"
+}

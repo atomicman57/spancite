@@ -13,7 +13,7 @@ from spancite.agent.prompt import PROMPT, SUBMIT
 from spancite.agent.report import Incident, Report, empty_report
 from spancite.agent.verify import Verification, verify
 from spancite.providers.base import CompletionRequest, Message, Provider, ToolCall, Usage
-from spancite.providers.pricing import PricedProvider, SpendCapExceeded
+from spancite.providers.pricing import PricedProvider, SpendCapExceeded, estimate_input_tokens
 from spancite.telemetry import tools as tool_metric
 from spancite.telemetry import tracer
 from spancite.tools.models import Evidence, Result
@@ -102,7 +102,7 @@ async def investigate(
             tool_choice="submit_report" if forced else None,
             max_output_tokens=min(2048, limits.max_output_tokens - budget.usage.output_tokens),
         )
-        input_bound = 2 * len(request.model_dump_json().encode()) + 4096
+        input_bound = estimate_input_tokens(request)
         if budget.usage.input_tokens + input_bound > limits.max_input_tokens:
             outcome = "input_tokens"
             return finish(empty_report("budget_exhausted", outcome))

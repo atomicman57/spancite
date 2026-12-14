@@ -17,3 +17,4 @@ class Settings(BaseSettings):
     model: str = ""
     prices_file: Path = Path("evals/prices.json")
     max_cost_usd: float = Field(default=0.5, gt=0)
+    daily_max_cost_usd: float = Field(default=1.0, gt=0)

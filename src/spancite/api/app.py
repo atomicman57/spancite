@@ -43,6 +43,7 @@ def create_app(settings: Settings, factory: Callable[[], Provider] | None = None
     if settings.bearer_token is None or not settings.bearer_token.get_secret_value():
         raise ValueError("Set SPANCITE_BEARER_TOKEN before serving HTTP")
     tasks: set[asyncio.Task[None]] = set()
+    spend = SpendBudget(settings.daily_max_cost_usd, daily=True)
 
     def configured_provider() -> Provider:
         if settings.provider == "replay":
@@ -60,7 +61,7 @@ def create_app(settings: Settings, factory: Callable[[], Provider] | None = None
             provider,
             settings.model,
             load_prices(settings.prices_file, settings.model, date.today()),
-            SpendBudget(settings.max_cost_usd),
+            spend,
         )
 
     provider_factory = factory or configured_provider

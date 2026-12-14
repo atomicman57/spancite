@@ -44,7 +44,7 @@ def live_gate(report: dict[str, Any], thresholds: dict[str, Any]) -> str:
     return "passed measured live thresholds"
 
 
-async def run_live(root: Path, output: Path, *, k: int = 5, max_usd: float = 100.0) -> int:
+async def run_live(root: Path, output: Path, *, k: int = 5, max_usd: float = 1.0) -> int:
     if not available():
         print("skipped: no key (ANTHROPIC_API_KEY or OPENAI_API_KEY)")
         return 0
@@ -122,6 +122,7 @@ async def run_live(root: Path, output: Path, *, k: int = 5, max_usd: float = 100
             "provider": name,
             "prompt_hash": prompt_hash(model),
             "run_id": uuid.uuid4().hex,
+            "artifact_url": os.environ.get("SPANCITE_EVAL_ARTIFACT_URL", ""),
             "date": date.today().isoformat(),
             "k": k,
             "complete": complete,

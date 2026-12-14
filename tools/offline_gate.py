@@ -13,5 +13,5 @@ print(json.dumps(actual, sort_keys=True, indent=2))
 
 for mode in ("heuristic", "hallucinator"):
     result = asyncio.run(evaluate(Path("scenarios"), mode))
-    baseline_ceiling(result)
+    baseline_ceiling(result, minimum_passed=1 if mode == "heuristic" else 0)
     print(f"{mode}: {result['passed']}/{result['total']} passed; ceiling 25%")

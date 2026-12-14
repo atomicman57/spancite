@@ -53,7 +53,15 @@ def verify(
                 elif not start - slack_ns <= current.ts_ns <= end + slack_ns:
                     reason = "outside incident window"
                 elif (
-                    len(normalized(claim.quote)) < min_quote_length
+                    (
+                        len(normalized(claim.quote)) < min_quote_length
+                        and not (
+                            normalized(claim.quote)
+                            == normalized(item.text)
+                            == normalized(current.text)
+                            and bool(normalized(claim.quote))
+                        )
+                    )
                     or normalized(claim.quote) not in normalized(item.text)
                     or normalized(claim.quote) not in normalized(current.text)
                 ):

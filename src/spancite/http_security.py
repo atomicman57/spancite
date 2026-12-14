@@ -24,7 +24,9 @@ class BearerMiddleware:
         }
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] == "http" and scope.get("path") not in ("/healthz", "/readyz"):
+        if scope["type"] == "http" and (
+            scope.get("path") not in ("/healthz", "/readyz") or scope.get("method") == "POST"
+        ):
             headers = dict(scope.get("headers", []))
             matched = next(
                 (
@@ -47,10 +49,11 @@ class BearerMiddleware:
                 await send({"type": "http.response.body", "body": b'{"error":"unauthorized"}'})
                 return
             identity = hashlib.sha256(matched.encode()).hexdigest()
-            if not self.limiters[identity].allow():
+            otlp = scope.get("path") in ("/v1/traces", "/v1/logs")
+            if not otlp and not self.limiters[identity].allow():
                 await self.reject(send, 429, b'{"error":"rate_limited"}')
                 return
-            if scope.get("path") == "/api/incidents":
+            if scope.get("method") == "POST" and not otlp:
                 chunks = []
                 size = 0
                 while True:

@@ -165,6 +165,7 @@ def fresh_fixture(tmp_path):
         "complete": True,
         "gate": "passed measured live thresholds",
         "run_id": "ci-123",
+        "artifact_url": "https://github.com/atomicman57/spancite/actions/runs/123#artifacts",
         "date": "2026-12-14",
         "k": 5,
         "metrics": {"pass_power_k": 1.0, "cost": 0.1},
@@ -181,6 +182,9 @@ def fresh_fixture(tmp_path):
         {"complete": False},
         {"gate": "calibration required"},
         {"run_id": ""},
+        {"artifact_url": ""},
+        {"artifact_url": None},
+        {"artifact_url": "file:///tmp/report"},
         {"k": 4},
         {"k": True},
         {"date": "2026-11-29"},
@@ -265,7 +269,7 @@ async def test_retry_attempts_reserve_individually():
     raw = TransientProvider()
     priced = PricedProvider(raw, "test", {"input": 1.0, "output": 1.0}, SpendBudget(0.02))
     request = CompletionRequest(messages=[], tools=[])
-    upper = priced.estimate_cost(request)
+    upper = priced.reservation_cost(request)
     await priced.complete(request)
     assert raw.calls == 2
     assert priced.budget.reserved_usd == pytest.approx(upper + 0.000001)
@@ -309,7 +313,7 @@ def test_baseline_ceiling_rejects_unexpected_success():
 
 def test_quote_minimum_is_configurable():
     item = Evidence(
-        kind="span", id="one", text="failure", ts_ns=1, service="svc", origin="structured"
+        kind="span", id="one", text="failure observed", ts_ns=1, service="svc", origin="structured"
     )
     ledger = EvidenceLedger()
     ledger.add(Result(items=[item]))
@@ -379,7 +383,7 @@ def test_api_live_factories_are_priced(tmp_path, monkeypatch, provider_name, mod
                 break
             time.sleep(0.01)
     assert isinstance(seen[0][0], PricedProvider)
-    assert seen[0][0].budget.maximum_usd == 0.25
+    assert seen[0][0].budget.maximum_usd == settings.daily_max_cost_usd
     assert seen[0][1].max_cost_usd == 0.25
 
 
@@ -401,7 +405,10 @@ async def test_sdk_transport_retry_and_investigation_cap():
     priced = PricedProvider(raw, "test", {"input": 1.0, "output": 1.0}, SpendBudget(1.0))
     request = CompletionRequest(messages=[], tools=[])
     with pytest.raises(SpendCapExceeded):
-        await priced.complete(request, max_cost_usd=priced.estimate_cost(request) * 1.5)
+        await priced.complete(
+            request,
+            max_cost_usd=priced.estimate_cost(request) + priced.reservation_cost(request) * 0.5,
+        )
     assert raw.calls == 1
     raw.calls = 0
     with pytest.raises(RuntimeError):
@@ -423,6 +430,10 @@ def test_prompt_hash_covers_model_and_behavior(monkeypatch):
         "agent/loop.py",
         "agent/verify.py",
         "agent/guard.py",
+        "tools/registry.py",
+        "store/ingest.py",
+        "otlp/decode.py",
+        "otlp/models.py",
     ]:
 
         class ChangedFile:
@@ -469,8 +480,8 @@ async def test_mcp_tool_limits_are_per_identity(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_default_eval_cap_covers_documented_24_by_5_estimate():
-    budget = SpendBudget(100.0)
+async def test_owner_authorized_cap_covers_documented_24_by_5_estimate():
+    budget = SpendBudget(20.0)
     request = CompletionRequest(messages=[Message(role="user", content="x" * 20000)], tools=[])
     for prices in [{"input": 3.0, "output": 15.0}, {"input": 2.0, "output": 10.0}]:
         raw = ScriptedProvider(

@@ -137,7 +137,7 @@ def eval_run(
     provider: str = "replay",
     live: bool = False,
     k: int = 5,
-    max_usd: float = 100.0,
+    max_usd: float = 1.0,
     output: str = "evals/current.json",
     check: bool = True,
 ) -> None:

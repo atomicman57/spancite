@@ -25,6 +25,8 @@ def fresh_report(
             or report.get("complete") is not True
             or report.get("gate") != "passed measured live thresholds"
             or not (report.get("run_id") or report.get("artifact_digest"))
+            or not isinstance(report.get("artifact_url"), str)
+            or not report["artifact_url"].startswith("https://")
             or type(report["k"]) is not int
             or report["k"] < 5
             or not 0 <= (today - date.fromisoformat(report["date"])).days <= max_age_days
@@ -69,7 +71,12 @@ def check_fresh(
             if isinstance(report, dict) and fresh_report(
                 report, today, max_age_days, thresholds, scenarios
             ):
-                return "fresh live report: " + path.name
+                return (
+                    "fresh live report: "
+                    + path.name
+                    + " artifact_url="
+                    + str(report["artifact_url"])
+                )
         except (ValueError, TypeError):
             continue
     if exception and exception.exists():

@@ -122,21 +122,31 @@ class Tools:
             count_sql = sql.split("ORDER BY", 1)[0].replace("SELECT l.*", "SELECT count(*)")
             total = db.execute(count_sql, params).fetchone()[0]
 
-        return Result(
-            items=[
+        items = []
+        invalid = False
+        for row in rows[: args.limit]:
+            try:
+                attrs = load_attributes(row["attrs"])
+            except InvalidStoredData:
+                invalid = True
+                continue
+            items.append(
                 Evidence(
                     kind="log",
-                    id=r["log_id"],
-                    text=r["body"][:500],
-                    ts_ns=r["ts_ns"],
-                    service=r["service"],
+                    id=row["log_id"],
+                    text=row["body"][:500],
+                    ts_ns=row["ts_ns"],
+                    service=row["service"],
                     origin="free_text",
-                    attrs=load_attributes(r["attrs"]),
+                    attrs=attrs,
                 )
-                for r in rows[: args.limit]
-            ],
+            )
+        return Result(
+            items=items,
             total_matched=total,
-            truncated=len(rows) > args.limit,
+            truncated=len(rows) > args.limit or invalid,
+            error="invalid_stored_data" if invalid else None,
+            hint="Partial result: skipped malformed rows." if invalid else "",
         )
 
     def get_trace(self, args: GetTrace) -> Result:
@@ -146,12 +156,19 @@ class Tools:
                 "ORDER BY status_code DESC,start_ns,span_id LIMIT 201",
                 (args.trace_id,),
             ).fetchall()
-        path = critical_path([dict(row) for row in rows[:200]])
-        items = []
+        valid = []
+        invalid = False
         for row in rows[:200]:
+            try:
+                valid.append((row, load_attributes(row["attrs"])))
+            except InvalidStoredData:
+                invalid = True
+        path = critical_path([dict(row) for row, _ in valid])
+        items = []
+        for row, values in valid:
             attrs = {
                 k: v
-                for k, v in load_attributes(row["attrs"]).items()
+                for k, v in values.items()
                 if k in ("delivery_id", "attempt")
                 or k.startswith(("http.", "db.", "error.", "retry.", "attempt.", "status."))
             }
@@ -177,8 +194,11 @@ class Tools:
             Result(
                 items=items,
                 total_matched=len(rows),
-                truncated=len(rows) > 200,
-                hint="Critical path estimate: exclusive-time parent chain " + "/".join(path),
+                truncated=len(rows) > 200 or invalid,
+                error="invalid_stored_data" if invalid else None,
+                hint=("Partial result: skipped malformed rows. " if invalid else "")
+                + "Critical path estimate: exclusive-time parent chain "
+                + "/".join(path),
             )
         )
 
@@ -272,7 +292,10 @@ class Tools:
                     Evidence(
                         kind="deploy",
                         id=row["deploy_id"],
-                        text=row["version"],
+                        text=(
+                            f"{row['service']} deployed version {row['version']} "
+                            f"at {row['first_seen_ns']}"
+                        ),
                         ts_ns=row["first_seen_ns"],
                         service=row["service"],
                         origin="structured",
@@ -325,7 +348,10 @@ class Tools:
                     return Evidence(
                         kind="deploy",
                         id=ident,
-                        text=row["version"],
+                        text=(
+                            f"{row['service']} deployed version {row['version']} "
+                            f"at {row['first_seen_ns']}"
+                        ),
                         ts_ns=row["first_seen_ns"],
                         service=row["service"],
                         origin="structured",

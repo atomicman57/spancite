@@ -25,6 +25,10 @@ def prompt_hash(model: str = "") -> str:
             "agent/loop.py",
             "agent/verify.py",
             "agent/guard.py",
+            "tools/registry.py",
+            "store/ingest.py",
+            "otlp/decode.py",
+            "otlp/models.py",
         )
     ]
     return hashlib.sha256(

@@ -14,21 +14,32 @@ def briefing(incident: Incident, tools: Tools) -> Result:
             "ORDER BY severity DESC,ts_ns,log_id LIMIT 20",
             (incident.start, incident.end),
         ).fetchall()
-    try:
-        attrs = [load_attributes(row["attrs"]) for row in rows]
-    except InvalidStoredData:
-        return Result(error="invalid_stored_data")
-    logs = [
-        Evidence(
-            kind="log",
-            id=row["log_id"],
-            text=row["body"][:500],
-            ts_ns=row["ts_ns"],
-            service=row["service"],
-            origin="free_text",
-            attrs=values,
+    logs = []
+    invalid = bool(spikes.error or deploys.error)
+    for row in rows:
+        try:
+            attrs = load_attributes(row["attrs"])
+        except InvalidStoredData:
+            invalid = True
+            continue
+        logs.append(
+            Evidence(
+                kind="log",
+                id=row["log_id"],
+                text=row["body"][:500],
+                ts_ns=row["ts_ns"],
+                service=row["service"],
+                origin="free_text",
+                attrs=attrs,
+            )
         )
-        for row, values in zip(rows, attrs, strict=True)
-    ]
     items = [*spikes.items, *logs, *deploys.items]
-    return cap(Result(items=items, total_matched=len(items)))
+    return cap(
+        Result(
+            items=items,
+            total_matched=spikes.total_matched + len(rows) + deploys.total_matched,
+            truncated=invalid or spikes.truncated or deploys.truncated,
+            error="invalid_stored_data" if invalid else None,
+            hint="Partial result: skipped malformed rows." if invalid else "",
+        )
+    )

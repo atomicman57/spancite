@@ -1,5 +1,5 @@
 {
-  "prompt_hash": "ecf395ce2fce64a67af8418e0be6665306e15760ea5c66973f2173df8f665127",
-  "reason": "Owner forbids paid live calls for this build. Synthetic replay is software proof only. Pending first authorized live calibration; eval-skip recorded in PR body.",
+  "prompt_hash": "4bb25f2cfc950007f54b15b88febee60ae97b5e23df8d1da968eb2763b14ffa2",
+  "reason": "Owner forbids paid live calls for review 2. Current offline replay is software proof only; live calibration remains unmeasured.",
   "expires": "2027-01-13"
 }
