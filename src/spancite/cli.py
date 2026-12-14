@@ -74,6 +74,17 @@ def investigate(
         selected = OpenAIProvider(model)
     else:
         raise typer.BadParameter("provider must be replay, anthropic, or openai")
+    if provider != "replay":
+        from datetime import date
+
+        from spancite.providers.pricing import PricedProvider, SpendBudget, load_prices
+
+        selected = PricedProvider(
+            selected,
+            model,
+            load_prices(Path("evals/prices.json"), model, date.today()),
+            SpendBudget(fixture.truth.budgets.max_cost_usd),
+        )
     result = asyncio.run(
         run(
             fixture.incident,
