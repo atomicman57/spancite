@@ -20,13 +20,13 @@ def test_byte_stable_and_baselines():
     first = asyncio.run(evaluate(ROOT, "replay"))
     second = asyncio.run(evaluate(ROOT, "replay"))
     assert first == second
-    assert first["passed"] == first["total"] == 6
+    assert first["passed"] == first["total"] == len(list(ROOT.glob("*/truth.yaml")))
     offline_gate(first, json.loads(Path("evals/baseline.replay.json").read_text()))
     bad = asyncio.run(evaluate(ROOT, "hallucinator"))
     heuristic = asyncio.run(evaluate(ROOT, "heuristic"))
     assert bad["passed"] == 0
     assert heuristic["passed"] < first["passed"]
-    assert diff(bad, first)["passed_delta"] == 6
+    assert diff(bad, first)["passed_delta"] == first["total"]
     with pytest.raises(ValueError):
         offline_gate(bad, first)
     with pytest.raises(ValueError):

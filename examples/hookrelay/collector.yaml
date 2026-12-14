@@ -1,0 +1,19 @@
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+exporters:
+  otlphttp/spancite:
+    endpoint: http://spancite:8080
+    encoding: json
+    headers:
+      Authorization: Bearer ${env:SPANCITE_BEARER_TOKEN}
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      exporters: [otlphttp/spancite]
+    logs:
+      receivers: [otlp]
+      exporters: [otlphttp/spancite]

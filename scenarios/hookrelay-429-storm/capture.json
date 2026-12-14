@@ -1,0 +1,10 @@
+{
+  "assertions": [
+    "receiver fault opened circuit"
+  ],
+  "end_ns": 1797229723916267000,
+  "fault": "429",
+  "runtime_version": "de80b09",
+  "source_commit": "de80b0960ed59973bc37b27ca62e7a6f9e7bfe9c",
+  "start_ns": 1797229717793044000
+}

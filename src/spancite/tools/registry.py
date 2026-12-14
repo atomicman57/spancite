@@ -87,7 +87,14 @@ class Tools:
     def search_logs(self, args: SearchLogs) -> Result:
         # Escape the entire query as one FTS phrase. Operators stay literal.
         phrase = '"' + args.query.replace('"', '""') + '"'
-        end = min(args.end, args.start + 86400 * 10**9)
+        start = args.start
+        end = args.end
+        if end == 2**63 - 1:
+            with connection(self.path, readonly=True) as db:
+                end = db.execute("SELECT coalesce(max(ts_ns),0) FROM logs").fetchone()[0]
+            if start == 0:
+                start = max(0, end - 86400 * 10**9)
+        end = min(end, start + 86400 * 10**9)
         sql = (
             "SELECT l.* FROM logs l JOIN logs_fts f ON l.rowid=f.rowid "
             "WHERE logs_fts MATCH ? AND ts_ns BETWEEN ? AND ? AND severity >= ? "
@@ -99,7 +106,7 @@ class Tools:
                 sql,
                 (
                     phrase,
-                    args.start,
+                    start,
                     end,
                     args.min_severity,
                     args.service,
@@ -138,7 +145,8 @@ class Tools:
             attrs = {
                 k: v
                 for k, v in json.loads(row["attrs"]).items()
-                if k.startswith(("http.", "db.", "error.", "retry.", "attempt.", "status."))
+                if k in ("delivery_id", "attempt")
+                or k.startswith(("http.", "db.", "error.", "retry.", "attempt.", "status."))
             }
             attrs.update(
                 status_code=row["status_code"],
