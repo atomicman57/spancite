@@ -1,6 +1,6 @@
 # Security policy
 
-SpanCite is a personal reference project, not a production deployment. There are no released versions. Security fixes target the latest development branch until merges are approved.
+SpanCite is a personal reference project, not a production deployment. There are no released versions. Security fixes target the latest `main`.
 
 Report vulnerabilities through GitHub private vulnerability reporting. If that is unavailable, open a "Security contact request" issue without exploit details. Include the affected commit, impact and reproduction privately. This is maintained in spare time without a response SLA.
 

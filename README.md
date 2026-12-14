@@ -16,7 +16,7 @@ Grounding does not prove truth, relevance, causation or correct arithmetic. An a
 
 ## Run the offline demo
 
-Use an implementation PR branch until the owner merges the build. Requirements: Python >=3.12 (3.13 primary; CI covers 3.12-3.14) and [uv](https://docs.astral.sh/uv/). No model key or Docker is needed:
+Run these commands from `main`. Requirements: Python >=3.12 (3.13 primary; CI covers 3.12-3.14) and [uv](https://docs.astral.sh/uv/). No model key or Docker is needed:
 
 ```sh
 uv sync --locked --all-extras
