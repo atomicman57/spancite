@@ -6,6 +6,14 @@ SpanCite is a personal reference project, single-tenant and single-node. It has 
 
 **Live demo:** [read-only offline demo](https://spancite-demo-blessing-philips-projects.vercel.app) of the bundled sample. No model key and no paid API calls.
 
+![Offline SpanCite replay ingesting local telemetry, producing a cited report and passing all 24 evaluations at zero cost](docs/media/offline-replay.gif)
+
+The replay uses a fixture oracle, not a model prediction. No API key or paid call is needed.
+
+![Completed incident report citing three locally captured spans with HTTP 429 evidence](docs/media/incident-report.png)
+
+[Capture notes](docs/media/README.md).
+
 ## What it does
 
 - Accepts OTLP/HTTP JSON spans and logs, including bounded gzip bodies, into SQLite STRICT tables with WAL and FTS5 substring search.
