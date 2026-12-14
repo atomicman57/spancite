@@ -1,0 +1,20 @@
+distractors:
+- deploy_regression
+id: synthetic-15-rate_limiting
+injection: null
+key_evidence:
+- match:
+    kind: span
+    status_attr:
+      error.type: rate_limiting
+  name: fault
+no_root_cause: false
+provenance: Synthetic generator seed 7731; never captured or model-recorded.
+relevant:
+- kind: span
+  status_attr:
+    error.type: rate_limiting
+root_cause:
+  category: rate_limiting
+  entities:
+  - receiver.example.test

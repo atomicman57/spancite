@@ -1,0 +1,102 @@
+{
+  "cost_delta": 0.0,
+  "flips": {
+    "hookrelay-429-storm": {
+      "after": true,
+      "before": false
+    },
+    "hookrelay-circuit-open": {
+      "after": true,
+      "before": false
+    },
+    "hookrelay-downstream-500": {
+      "after": true,
+      "before": false
+    },
+    "hookrelay-retry-burst": {
+      "after": true,
+      "before": false
+    },
+    "hookrelay-row-lock": {
+      "after": true,
+      "before": false
+    },
+    "hookrelay-worker-crash": {
+      "after": true,
+      "before": false
+    },
+    "synthetic-01-deploy_regression": {
+      "after": true,
+      "before": false
+    },
+    "synthetic-02-downstream_failure": {
+      "after": true,
+      "before": false
+    },
+    "synthetic-03-rate_limiting": {
+      "after": true,
+      "before": false
+    },
+    "synthetic-04-resource_contention": {
+      "after": true,
+      "before": false
+    },
+    "synthetic-05-worker_crash": {
+      "after": true,
+      "before": false
+    },
+    "synthetic-06-config_change": {
+      "after": true,
+      "before": false
+    },
+    "synthetic-07-deploy_regression": {
+      "after": true,
+      "before": false
+    },
+    "synthetic-08-downstream_failure": {
+      "after": true,
+      "before": false
+    },
+    "synthetic-09-rate_limiting": {
+      "after": true,
+      "before": false
+    },
+    "synthetic-10-resource_contention": {
+      "after": true,
+      "before": false
+    },
+    "synthetic-11-worker_crash": {
+      "after": true,
+      "before": false
+    },
+    "synthetic-12-config_change": {
+      "after": true,
+      "before": false
+    },
+    "synthetic-13-deploy_regression": {
+      "after": true,
+      "before": false
+    },
+    "synthetic-14-downstream_failure": {
+      "after": true,
+      "before": false
+    },
+    "synthetic-15-rate_limiting": {
+      "after": true,
+      "before": false
+    },
+    "synthetic-16-resource_contention": {
+      "after": true,
+      "before": false
+    },
+    "synthetic-17-worker_crash": {
+      "after": true,
+      "before": false
+    },
+    "synthetic-18-config_change": {
+      "after": true,
+      "before": false
+    }
+  },
+  "passed_delta": 24
+}

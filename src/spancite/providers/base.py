@@ -43,6 +43,7 @@ class CompletionResponse(StrictModel):
 
 
 class Provider(Protocol):
-    name: str
+    @property
+    def name(self) -> str: ...
 
     async def complete(self, request: CompletionRequest) -> CompletionResponse: ...

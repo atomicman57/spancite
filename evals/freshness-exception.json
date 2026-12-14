@@ -1,0 +1,5 @@
+{
+  "prompt_hash": "aa5d5dcc4fab6e2f67e6683027361bbbb601827d1637a4afcad88db18fd0b621",
+  "reason": "Owner forbids paid live calls for this build. Synthetic replay is software proof only. Pending first authorized live calibration; eval-skip recorded in PR body.",
+  "expires": "2027-01-14"
+}

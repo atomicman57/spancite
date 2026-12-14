@@ -1,0 +1,81 @@
+{
+  "request_hash": "00d742c406b16769137ef405876957613814a9d2d837f20702d091b91703e030",
+  "response": {
+    "calls": [
+      {
+        "arguments": {
+          "hypotheses": [
+            {
+              "category": "deploy_regression",
+              "claims": [
+                {
+                  "evidence": [
+                    {
+                      "id": "172a7539d7c4992bab9a65c919b2ca2a/0000000000000001",
+                      "kind": "span"
+                    }
+                  ],
+                  "quote": "delivery attempt deploy_regression {\"duration_ns\": 1000000000, \"error.type\": \"deploy_regression\", \"parent_span_id\": \"\", \"status_code\": 2}",
+                  "text": "Observed fault evidence"
+                },
+                {
+                  "evidence": [
+                    {
+                      "id": "172a7539d7c4992bab9a65c919b2ca2a/0000000000000002",
+                      "kind": "span"
+                    }
+                  ],
+                  "quote": "delivery attempt deploy_regression {\"duration_ns\": 1000000000, \"error.type\": \"deploy_regression\", \"parent_span_id\": \"\", \"status_code\": 2}",
+                  "text": "Observed fault evidence"
+                },
+                {
+                  "evidence": [
+                    {
+                      "id": "172a7539d7c4992bab9a65c919b2ca2a/0000000000000003",
+                      "kind": "span"
+                    }
+                  ],
+                  "quote": "delivery attempt deploy_regression {\"duration_ns\": 1000000000, \"error.type\": \"deploy_regression\", \"parent_span_id\": \"\", \"status_code\": 2}",
+                  "text": "Observed fault evidence"
+                },
+                {
+                  "evidence": [
+                    {
+                      "id": "172a7539d7c4992bab9a65c919b2ca2a/0000000000000004",
+                      "kind": "span"
+                    }
+                  ],
+                  "quote": "delivery attempt deploy_regression {\"duration_ns\": 1000000000, \"error.type\": \"deploy_regression\", \"parent_span_id\": \"\", \"status_code\": 2}",
+                  "text": "Observed fault evidence"
+                }
+              ],
+              "confidence": "high",
+              "entities": [
+                "receiver.example.test"
+              ],
+              "id": "cause",
+              "statement": "Induced fixture fault",
+              "verdict": "supported"
+            }
+          ],
+          "impact": "delivery delay",
+          "not_investigated": [],
+          "status": "complete",
+          "summary": "Fixture oracle, not a model prediction",
+          "timeline": []
+        },
+        "id": "finish",
+        "name": "submit_report"
+      }
+    ],
+    "stop_reason": "tool_use",
+    "text": "",
+    "usage": {
+      "cached_input_tokens": 0,
+      "cost_usd": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    }
+  },
+  "source": "synthetic-scripted"
+}
