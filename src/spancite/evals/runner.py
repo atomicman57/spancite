@@ -9,8 +9,9 @@ from spancite.agent.prompt import prompt_hash
 from spancite.agent.report import Claim, EvidenceRef, Hypothesis, Report, empty_report
 from spancite.evals.graders import grade
 from spancite.evals.scenario import Scenario
-from spancite.providers.base import CompletionResponse, ToolCall
+from spancite.providers.base import CompletionResponse, Provider, ToolCall
 from spancite.providers.heuristic import heuristic
+from spancite.providers.replay import ReplayProvider
 from spancite.providers.scripted import ScriptedProvider
 from spancite.store.db import connection, initialize
 from spancite.store.ingest import ingest
@@ -113,13 +114,18 @@ async def trial(scenario: Scenario, mode: str = "oracle") -> tuple[Investigation
     with tempfile.TemporaryDirectory(prefix="spancite-") as directory:
         tools = load_fixture(scenario, Path(directory) / "trial.db")
         replies = script(scenario, tools, mode)
+        provider: Provider = (
+            ReplayProvider(scenario.path / "cassettes")
+            if mode == "replay"
+            else ScriptedProvider(replies)
+        )
         run = await investigate(
-            scenario.incident, tools, ScriptedProvider(replies), scenario.truth.budgets, lambda: 0.0
+            scenario.incident, tools, provider, scenario.truth.budgets, lambda: 0.0
         )
         return run, grade(run, scenario.truth).to_dict()
 
 
-async def evaluate(root: Path, mode: str = "oracle") -> dict[str, Any]:
+async def evaluate(root: Path, mode: str = "replay") -> dict[str, Any]:
     rows = {}
     for path in sorted(root.iterdir()):
         if (path / "truth.yaml").exists():
@@ -139,7 +145,7 @@ async def evaluate(root: Path, mode: str = "oracle") -> dict[str, Any]:
     }
 
 
-def write_report(root: Path, output: Path, mode: str = "oracle") -> None:
+def write_report(root: Path, output: Path, mode: str = "replay") -> None:
     output.write_text(
         json.dumps(asyncio.run(evaluate(root, mode)), sort_keys=True, indent=2) + "\n"
     )

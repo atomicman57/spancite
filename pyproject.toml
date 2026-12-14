@@ -13,6 +13,14 @@ dependencies = [
 ]
 [project.scripts]
 spancite = "spancite.cli:app"
+
+[project.optional-dependencies]
+anthropic = [
+    "anthropic>=2.20,<3",
+]
+openai = [
+    "openai>=3.68,<4",
+]
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"

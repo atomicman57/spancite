@@ -1,7 +1,7 @@
 {
   "cost_usd": 0.0,
   "format_version": 1,
-  "mode": "oracle",
+  "mode": "replay",
   "model_quality_measured": false,
   "passed": 6,
   "prompt_hash": "aa5d5dcc4fab6e2f67e6683027361bbbb601827d1637a4afcad88db18fd0b621",

@@ -17,8 +17,8 @@ ROOT = Path("scenarios")
 
 
 def test_byte_stable_and_baselines():
-    first = asyncio.run(evaluate(ROOT))
-    second = asyncio.run(evaluate(ROOT))
+    first = asyncio.run(evaluate(ROOT, "replay"))
+    second = asyncio.run(evaluate(ROOT, "replay"))
     assert first == second
     assert first["passed"] == first["total"] == 6
     offline_gate(first, json.loads(Path("evals/baseline.replay.json").read_text()))
