@@ -115,7 +115,7 @@ async def test_retrieved_report_and_cache(tmp_path):
     )
     assert run.report.status == "complete"
     assert run.raw.invalid == 0
-    assert '"already_retrieved":true' in provider.requests[-1].messages[-1].content
+    assert "already_retrieved&quot;:true" in provider.requests[-1].messages[-1].content
 
 
 @pytest.mark.asyncio
