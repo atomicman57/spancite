@@ -1,0 +1,782 @@
+{
+  "correlate_deploys": {
+    "annotations": {
+      "destructive_hint": false,
+      "open_world_hint": false,
+      "read_only_hint": true
+    },
+    "description": "Read-only correlate_deploys.",
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "around": {
+          "minimum": 0,
+          "title": "Around",
+          "type": "integer"
+        },
+        "service": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Service"
+        },
+        "window_minutes": {
+          "default": 30,
+          "maximum": 120,
+          "minimum": 1,
+          "title": "Window Minutes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "around"
+      ],
+      "title": "Deploys",
+      "type": "object"
+    },
+    "name": "correlate_deploys",
+    "output_schema": {
+      "$defs": {
+        "Evidence": {
+          "additionalProperties": false,
+          "properties": {
+            "attrs": {
+              "additionalProperties": true,
+              "title": "Attrs",
+              "type": "object"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "trace",
+                "span",
+                "log",
+                "deploy",
+                "spike"
+              ],
+              "title": "Kind",
+              "type": "string"
+            },
+            "origin": {
+              "enum": [
+                "structured",
+                "free_text"
+              ],
+              "title": "Origin",
+              "type": "string"
+            },
+            "service": {
+              "title": "Service",
+              "type": "string"
+            },
+            "source_refs": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Source Refs",
+              "type": "array"
+            },
+            "text": {
+              "title": "Text",
+              "type": "string"
+            },
+            "ts_ns": {
+              "title": "Ts Ns",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "kind",
+            "id",
+            "text",
+            "ts_ns",
+            "service",
+            "origin"
+          ],
+          "title": "Evidence",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "already_retrieved": {
+          "default": false,
+          "title": "Already Retrieved",
+          "type": "boolean"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        },
+        "hint": {
+          "default": "",
+          "title": "Hint",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "total_matched": {
+          "default": 0,
+          "title": "Total Matched",
+          "type": "integer"
+        },
+        "truncated": {
+          "default": false,
+          "title": "Truncated",
+          "type": "boolean"
+        }
+      },
+      "title": "Result",
+      "type": "object"
+    }
+  },
+  "get_incident_report": {
+    "annotations": {
+      "destructive_hint": false,
+      "open_world_hint": false,
+      "read_only_hint": true
+    },
+    "description": "Read-only get_incident_report.",
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "incident_id": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Incident Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "incident_id"
+      ],
+      "title": "IncidentReport",
+      "type": "object"
+    },
+    "name": "get_incident_report",
+    "output_schema": {
+      "$defs": {
+        "Evidence": {
+          "additionalProperties": false,
+          "properties": {
+            "attrs": {
+              "additionalProperties": true,
+              "title": "Attrs",
+              "type": "object"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "trace",
+                "span",
+                "log",
+                "deploy",
+                "spike"
+              ],
+              "title": "Kind",
+              "type": "string"
+            },
+            "origin": {
+              "enum": [
+                "structured",
+                "free_text"
+              ],
+              "title": "Origin",
+              "type": "string"
+            },
+            "service": {
+              "title": "Service",
+              "type": "string"
+            },
+            "source_refs": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Source Refs",
+              "type": "array"
+            },
+            "text": {
+              "title": "Text",
+              "type": "string"
+            },
+            "ts_ns": {
+              "title": "Ts Ns",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "kind",
+            "id",
+            "text",
+            "ts_ns",
+            "service",
+            "origin"
+          ],
+          "title": "Evidence",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "already_retrieved": {
+          "default": false,
+          "title": "Already Retrieved",
+          "type": "boolean"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        },
+        "hint": {
+          "default": "",
+          "title": "Hint",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "total_matched": {
+          "default": 0,
+          "title": "Total Matched",
+          "type": "integer"
+        },
+        "truncated": {
+          "default": false,
+          "title": "Truncated",
+          "type": "boolean"
+        }
+      },
+      "title": "Result",
+      "type": "object"
+    }
+  },
+  "get_trace": {
+    "annotations": {
+      "destructive_hint": false,
+      "open_world_hint": false,
+      "read_only_hint": true
+    },
+    "description": "Read-only get_trace.",
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "trace_id": {
+          "pattern": "^[a-f0-9]{32}$",
+          "title": "Trace Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "trace_id"
+      ],
+      "title": "GetTrace",
+      "type": "object"
+    },
+    "name": "get_trace",
+    "output_schema": {
+      "$defs": {
+        "Evidence": {
+          "additionalProperties": false,
+          "properties": {
+            "attrs": {
+              "additionalProperties": true,
+              "title": "Attrs",
+              "type": "object"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "trace",
+                "span",
+                "log",
+                "deploy",
+                "spike"
+              ],
+              "title": "Kind",
+              "type": "string"
+            },
+            "origin": {
+              "enum": [
+                "structured",
+                "free_text"
+              ],
+              "title": "Origin",
+              "type": "string"
+            },
+            "service": {
+              "title": "Service",
+              "type": "string"
+            },
+            "source_refs": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Source Refs",
+              "type": "array"
+            },
+            "text": {
+              "title": "Text",
+              "type": "string"
+            },
+            "ts_ns": {
+              "title": "Ts Ns",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "kind",
+            "id",
+            "text",
+            "ts_ns",
+            "service",
+            "origin"
+          ],
+          "title": "Evidence",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "already_retrieved": {
+          "default": false,
+          "title": "Already Retrieved",
+          "type": "boolean"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        },
+        "hint": {
+          "default": "",
+          "title": "Hint",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "total_matched": {
+          "default": 0,
+          "title": "Total Matched",
+          "type": "integer"
+        },
+        "truncated": {
+          "default": false,
+          "title": "Truncated",
+          "type": "boolean"
+        }
+      },
+      "title": "Result",
+      "type": "object"
+    }
+  },
+  "list_error_spikes": {
+    "annotations": {
+      "destructive_hint": false,
+      "open_world_hint": false,
+      "read_only_hint": true
+    },
+    "description": "Read-only list_error_spikes.",
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "bucket_seconds": {
+          "default": 60,
+          "maximum": 3600,
+          "minimum": 10,
+          "title": "Bucket Seconds",
+          "type": "integer"
+        },
+        "end": {
+          "minimum": 0,
+          "title": "End",
+          "type": "integer"
+        },
+        "limit": {
+          "default": 10,
+          "maximum": 10,
+          "minimum": 1,
+          "title": "Limit",
+          "type": "integer"
+        },
+        "min_count": {
+          "default": 2,
+          "minimum": 1,
+          "title": "Min Count",
+          "type": "integer"
+        },
+        "service": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Service"
+        },
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "Spikes",
+      "type": "object"
+    },
+    "name": "list_error_spikes",
+    "output_schema": {
+      "$defs": {
+        "Evidence": {
+          "additionalProperties": false,
+          "properties": {
+            "attrs": {
+              "additionalProperties": true,
+              "title": "Attrs",
+              "type": "object"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "trace",
+                "span",
+                "log",
+                "deploy",
+                "spike"
+              ],
+              "title": "Kind",
+              "type": "string"
+            },
+            "origin": {
+              "enum": [
+                "structured",
+                "free_text"
+              ],
+              "title": "Origin",
+              "type": "string"
+            },
+            "service": {
+              "title": "Service",
+              "type": "string"
+            },
+            "source_refs": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Source Refs",
+              "type": "array"
+            },
+            "text": {
+              "title": "Text",
+              "type": "string"
+            },
+            "ts_ns": {
+              "title": "Ts Ns",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "kind",
+            "id",
+            "text",
+            "ts_ns",
+            "service",
+            "origin"
+          ],
+          "title": "Evidence",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "already_retrieved": {
+          "default": false,
+          "title": "Already Retrieved",
+          "type": "boolean"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        },
+        "hint": {
+          "default": "",
+          "title": "Hint",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "total_matched": {
+          "default": 0,
+          "title": "Total Matched",
+          "type": "integer"
+        },
+        "truncated": {
+          "default": false,
+          "title": "Truncated",
+          "type": "boolean"
+        }
+      },
+      "title": "Result",
+      "type": "object"
+    }
+  },
+  "search_logs": {
+    "annotations": {
+      "destructive_hint": false,
+      "open_world_hint": false,
+      "read_only_hint": true
+    },
+    "description": "Read-only search_logs.",
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "end": {
+          "default": 9223372036854775807,
+          "minimum": 0,
+          "title": "End",
+          "type": "integer"
+        },
+        "limit": {
+          "default": 20,
+          "maximum": 50,
+          "minimum": 1,
+          "title": "Limit",
+          "type": "integer"
+        },
+        "min_severity": {
+          "default": 0,
+          "maximum": 24,
+          "minimum": 0,
+          "title": "Min Severity",
+          "type": "integer"
+        },
+        "query": {
+          "maxLength": 200,
+          "minLength": 3,
+          "title": "Query",
+          "type": "string"
+        },
+        "service": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Service"
+        },
+        "start": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "trace_id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{32}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Trace Id"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "title": "SearchLogs",
+      "type": "object"
+    },
+    "name": "search_logs",
+    "output_schema": {
+      "$defs": {
+        "Evidence": {
+          "additionalProperties": false,
+          "properties": {
+            "attrs": {
+              "additionalProperties": true,
+              "title": "Attrs",
+              "type": "object"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "trace",
+                "span",
+                "log",
+                "deploy",
+                "spike"
+              ],
+              "title": "Kind",
+              "type": "string"
+            },
+            "origin": {
+              "enum": [
+                "structured",
+                "free_text"
+              ],
+              "title": "Origin",
+              "type": "string"
+            },
+            "service": {
+              "title": "Service",
+              "type": "string"
+            },
+            "source_refs": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Source Refs",
+              "type": "array"
+            },
+            "text": {
+              "title": "Text",
+              "type": "string"
+            },
+            "ts_ns": {
+              "title": "Ts Ns",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "kind",
+            "id",
+            "text",
+            "ts_ns",
+            "service",
+            "origin"
+          ],
+          "title": "Evidence",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "already_retrieved": {
+          "default": false,
+          "title": "Already Retrieved",
+          "type": "boolean"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        },
+        "hint": {
+          "default": "",
+          "title": "Hint",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "total_matched": {
+          "default": 0,
+          "title": "Total Matched",
+          "type": "integer"
+        },
+        "truncated": {
+          "default": false,
+          "title": "Truncated",
+          "type": "boolean"
+        }
+      },
+      "title": "Result",
+      "type": "object"
+    }
+  }
+}
