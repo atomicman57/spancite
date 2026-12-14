@@ -42,7 +42,8 @@ def test_prices_freshness_and_thresholds(tmp_path):
     (reports / "live.json").write_text(
         json.dumps({"source": "live", "prompt_hash": prompt_hash(), "complete": True})
     )
-    assert check_fresh(reports, None, date(2026, 12, 14)).startswith("fresh")
+    with pytest.raises(ValueError):
+        check_fresh(reports, None, date(2026, 12, 14))
     assert "calibration" in live_gate({"complete": True}, {"status": "calibration_required"})
     with pytest.raises(ValueError):
         live_gate({"complete": False}, {})

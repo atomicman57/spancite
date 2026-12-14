@@ -188,12 +188,17 @@ def eval_diff(before: str, after: str) -> None:
 
 
 @eval_app.command("check-fresh")
-def eval_fresh() -> None:
+def eval_fresh(max_age_days: int = 14) -> None:
     from datetime import date
     from pathlib import Path
 
     from spancite.evals.freshness import check_fresh
 
     typer.echo(
-        check_fresh(Path("evals/reports"), Path("evals/freshness-exception.json"), date.today())
+        check_fresh(
+            Path("evals/reports"),
+            Path("evals/freshness-exception.json"),
+            date.today(),
+            max_age_days=max_age_days,
+        )
     )

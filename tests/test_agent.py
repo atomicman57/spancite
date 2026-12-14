@@ -14,7 +14,7 @@ from spancite.tools.models import Evidence, Result
 from spancite.tools.registry import Tools
 
 
-def example_report(ref="span:" + "a" * 32 + "/" + "b" * 16, quote="delivery"):
+def example_report(ref="span:" + "a" * 32 + "/" + "b" * 16, quote='delivery  {"critical_path'):
     kind, ident = ref.split(":", 1)
     return Report(
         summary="receiver failed",
@@ -84,7 +84,7 @@ def test_verification_conditions(condition, invalid):
     )
     assert result.invalid == invalid
     assert result.valid_rate == 1 - invalid
-    assert result.report.hypotheses[0].verdict == ("inconclusive" if invalid else "supported")
+    assert result.report.hypotheses[0].verdict == "inconclusive"
     assert report.status == "complete"
 
 
@@ -115,7 +115,7 @@ async def test_retrieved_report_and_cache(tmp_path):
     )
     assert run.report.status == "complete"
     assert run.raw.invalid == 0
-    assert "already_retrieved&quot;:true" in provider.requests[-1].messages[-1].content
+    assert 'already_retrieved":true' in provider.requests[-1].messages[-1].content
 
 
 @pytest.mark.asyncio

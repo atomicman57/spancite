@@ -2,6 +2,7 @@ import json
 import os
 import tempfile
 import time
+import uuid
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -119,7 +120,9 @@ async def run_live(root: Path, output: Path, *, k: int = 5, max_usd: float = 1.0
             "source": "live",
             "model": model,
             "provider": name,
-            "prompt_hash": prompt_hash(),
+            "prompt_hash": prompt_hash(model),
+            "run_id": uuid.uuid4().hex,
+            "artifact_url": os.environ.get("SPANCITE_EVAL_ARTIFACT_URL", ""),
             "date": date.today().isoformat(),
             "k": k,
             "complete": complete,

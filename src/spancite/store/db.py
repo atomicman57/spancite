@@ -13,7 +13,9 @@ def initialize(path: Path) -> None:
 
 @contextmanager
 def connection(path: Path, *, readonly: bool = False) -> Iterator[sqlite3.Connection]:
-    db = sqlite3.connect(path, timeout=5)
+    db = sqlite3.connect(
+        path.resolve().as_uri() + "?mode=ro" if readonly else str(path), uri=readonly, timeout=5
+    )
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys=ON")
     if readonly:

@@ -16,17 +16,33 @@ def redact(text: str) -> str:
     return re.sub(r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b", "[REDACTED]", text)
 
 
+def redact_values(value: Any) -> Any:
+    if isinstance(value, str):
+        return redact(value)
+    if isinstance(value, dict):
+        return {redact(str(k)): redact_values(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [redact_values(v) for v in value]
+    return value
+
+
+def attribute_value(value: dict[str, Any]) -> Any:
+    for key in ("stringValue", "intValue", "doubleValue", "boolValue"):
+        if key in value:
+            return int(value[key]) if key == "intValue" else value[key]
+    if "arrayValue" in value:
+        return [attribute_value(v) for v in value["arrayValue"].get("values", [])[:128]]
+    if "kvlistValue" in value:
+        return attributes(value["kvlistValue"].get("values", []))
+    return None
+
+
 def attributes(items: list[dict[str, Any]]) -> dict[str, Any]:
     result: dict[str, Any] = {}
     for item in items[:128]:
         value = item.get("value", {})
         if isinstance(value, dict):
-            for key in ("stringValue", "intValue", "doubleValue", "boolValue"):
-                if key in value:
-                    result[str(item.get("key", ""))[:200]] = (
-                        int(value[key]) if key == "intValue" else value[key]
-                    )
-                    break
+            result[str(item.get("key", ""))[:200]] = attribute_value(value)
     return result
 
 
@@ -66,8 +82,8 @@ def ingest(path: Path, payload: dict[str, Any], signal: str) -> dict[str, Any]:
                                     span.endTimeUnixNano,
                                     span.status.get("code", 0),
                                     redact(str(span.status.get("message", "")))[:2000],
-                                    redact(json.dumps(attributes(span.attributes))),
-                                    redact(json.dumps(span.events))[:8192],
+                                    json.dumps(redact_values(attributes(span.attributes))),
+                                    json.dumps(redact_values(span.events)),
                                 ),
                             )
                             if version:
@@ -97,7 +113,7 @@ def ingest(path: Path, payload: dict[str, Any], signal: str) -> dict[str, Any]:
                                     body,
                                     trace,
                                     sid,
-                                    redact(json.dumps(attributes(log.attributes))),
+                                    json.dumps(redact_values(attributes(log.attributes))),
                                 ),
                             )
                     except (ValidationError, TypeError, ValueError):

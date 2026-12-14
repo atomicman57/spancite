@@ -25,7 +25,7 @@ def test_byte_stable_and_baselines():
     bad = asyncio.run(evaluate(ROOT, "hallucinator"))
     heuristic = asyncio.run(evaluate(ROOT, "heuristic"))
     assert bad["passed"] == 0
-    assert 0 < heuristic["passed"] < first["passed"]
+    assert 0 < heuristic["passed"] <= first["total"] * 0.25
     assert diff(bad, first)["passed_delta"] == first["total"]
     with pytest.raises(ValueError):
         offline_gate(bad, first)

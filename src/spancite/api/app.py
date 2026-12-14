@@ -4,6 +4,7 @@ import time
 import uuid
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from datetime import date
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request, Response
@@ -19,6 +20,7 @@ from spancite.config import Settings
 from spancite.http_security import BearerMiddleware
 from spancite.otlp.decode import PayloadTooLarge, decode
 from spancite.providers.base import Provider
+from spancite.providers.pricing import PricedProvider, SpendBudget, load_prices
 from spancite.providers.replay import ReplayProvider
 from spancite.store.db import connection, initialize
 from spancite.store.ingest import ingest
@@ -41,7 +43,29 @@ def create_app(settings: Settings, factory: Callable[[], Provider] | None = None
     if settings.bearer_token is None or not settings.bearer_token.get_secret_value():
         raise ValueError("Set SPANCITE_BEARER_TOKEN before serving HTTP")
     tasks: set[asyncio.Task[None]] = set()
-    provider_factory = factory or (lambda: ReplayProvider(settings.replay_directory))
+    spend = SpendBudget(settings.daily_max_cost_usd, daily=True)
+
+    def configured_provider() -> Provider:
+        if settings.provider == "replay":
+            return ReplayProvider(settings.replay_directory)
+        provider: Provider
+        if settings.provider == "anthropic":
+            from spancite.providers.anthropic import AnthropicProvider
+
+            provider = AnthropicProvider(settings.model)
+        else:
+            from spancite.providers.openai import OpenAIProvider
+
+            provider = OpenAIProvider(settings.model)
+        return PricedProvider(
+            provider,
+            settings.model,
+            load_prices(settings.prices_file, settings.model, date.today()),
+            spend,
+        )
+
+    provider_factory = factory or configured_provider
+    limits = Limits(max_cost_usd=settings.max_cost_usd)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -55,7 +79,11 @@ def create_app(settings: Settings, factory: Callable[[], Provider] | None = None
         await asyncio.gather(*tasks, return_exceptions=True)
 
     app = FastAPI(title="SpanCite", version="0.0.0", lifespan=lifespan)
-    app.add_middleware(BearerMiddleware, token=settings.bearer_token.get_secret_value())
+    app.add_middleware(
+        BearerMiddleware,
+        token=settings.bearer_token.get_secret_value(),
+        max_body_bytes=settings.max_body_bytes,
+    )
 
     @app.get("/healthz")
     def health() -> dict[str, str]:
@@ -127,7 +155,7 @@ def create_app(settings: Settings, factory: Callable[[], Provider] | None = None
                 span.set_attribute("gen_ai.agent.name", "spancite")
                 bind_contextvars(trace_id=f"{span.get_span_context().trace_id:032x}")
                 result = await investigate(
-                    incident, Tools(settings.database), provider, Limits(), time.monotonic
+                    incident, Tools(settings.database), provider, limits, time.monotonic
                 )
             await asyncio.to_thread(persist, settings.database, ident, result, time.time_ns())
             investigations.labels(result.report.status).inc()
@@ -181,8 +209,8 @@ def create_app(settings: Settings, factory: Callable[[], Provider] | None = None
                     "running",
                     provider.name,
                     "",
-                    prompt_hash(),
-                    Limits().model_dump_json(),
+                    prompt_hash(str(getattr(provider, "model", ""))),
+                    limits.model_dump_json(),
                     "{}",
                     None,
                     None,

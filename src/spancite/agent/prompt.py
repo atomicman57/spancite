@@ -13,7 +13,24 @@ SUBMIT = {
 }
 
 
-def prompt_hash() -> str:
+def prompt_hash(model: str = "") -> str:
+    # Hash behavior as well as schema: adapter rewrites and verifier changes invalidate evidence.
+    sources = [
+        files("spancite").joinpath(path).read_text()
+        for path in (
+            "providers/anthropic.py",
+            "providers/openai.py",
+            "providers/wire.py",
+            "agent/briefing.py",
+            "agent/loop.py",
+            "agent/verify.py",
+            "agent/guard.py",
+            "tools/registry.py",
+            "store/ingest.py",
+            "otlp/decode.py",
+            "otlp/models.py",
+        )
+    ]
     return hashlib.sha256(
-        (PROMPT + json.dumps([*specs(), SUBMIT], sort_keys=True)).encode()
+        json.dumps([model, PROMPT, [*specs(), SUBMIT], sources], sort_keys=True).encode()
     ).hexdigest()

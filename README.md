@@ -16,7 +16,7 @@ Grounding does not prove truth, relevance, causation or correct arithmetic. An a
 
 ## Run the offline demo
 
-Use an implementation PR branch until the owner merges the build. Requirements: Python 3.13 and [uv](https://docs.astral.sh/uv/). No model key or Docker is needed:
+Use an implementation PR branch until the owner merges the build. Requirements: Python >=3.12 (3.13 primary; CI covers 3.12-3.14) and [uv](https://docs.astral.sh/uv/). No model key or Docker is needed:
 
 ```sh
 uv sync --locked --all-extras
@@ -100,3 +100,40 @@ No LangChain, vector database, multi-agent orchestration, metrics-signal ingesti
 [Security policy](SECURITY.md) · [Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Measured offline benchmarks](bench/results/README.md)
 
 No tags or releases have been created. Release configuration is present for separately authorized tags, with multi-architecture images, SBOM and provenance. MIT © Blessing Adesina Philips.
+
+HTTP investigations default to `SPANCITE_PROVIDER=replay`. To opt into live calls,
+install the matching extra and set `SPANCITE_PROVIDER=anthropic` or `openai`,
+`SPANCITE_MODEL` to an entry in `evals/prices.json`, and `SPANCITE_MAX_COST_USD`
+(default $0.50 per investigation). Provide the provider key through the deployment's
+secret manager. Live providers always use `PricedProvider`; SDK retries are disabled.
+Each transient retry reserves separately, successful calls refund unused reservations,
+and failed calls with unknown usage retain their conservative reservation.
+`SPANCITE_PRICES_FILE` selects a reviewed price table. Do not enable live calls without
+budget authorization. The app shares one `SpendBudget` across investigations, with
+`SPANCITE_DAILY_MAX_COST_USD` defaulting to $1 and resetting on the next dispatch
+after midnight UTC. This cap is per app process and starts fresh on restart.
+
+Live evaluation defaults to k=5 and a shared $1 cap. Nightly CI reads the repository
+variable `SPANCITE_NIGHTLY_MAX_USD`, defaulting to 1. Raising it is the owner's
+spending decision and requires budget authorization. With 24 scenarios this is
+120 investigations per model, or 240 when both providers are enabled. At an estimated
+20,000 input and 2,000 output tokens per investigation, the committed rates imply
+$10.80 for Sonnet and $7.20 for GPT, or $18 total for a full 24x5 run of both.
+These are planning estimates, not measured usage. Allow headroom for longer contexts,
+retries and conservative in-flight reservations. The $1 default will stop early; it
+does not promise a complete run. Each scenario still has its own budget.
+No paid evaluation was run for this change.
+
+Freshness requires measured thresholds, a passing gate, finite metrics, all scenario
+IDs with at least five distinct trials, a matching model/agent hash, a run ID or
+artifact digest, a reviewer-accessible HTTPS `artifact_url`, and a report no older
+than 14 days. `eval check-fresh --max-age-days N`
+(or `SPANCITE_EVAL_MAX_AGE_DAYS` for `tools/check_fresh.py`) changes the age limit.
+An explicit eval-skip waiver may expire at most 30 days ahead. CI checks freshness on
+pull requests, main pushes and a daily schedule. The offline gate recomputes heuristic
+and hallucinator scores and rejects either above a 25% pass rate. The heuristic
+must also pass at least one scenario so a non-oracle can earn credit.
+
+Interactive HTTP requests retain a per-token 60-request burst and 1 rps refill.
+OTLP `/v1/traces` and `/v1/logs` are exempt from that limiter. Both retain wire and
+decoded body caps. All other POSTs, including MCP HTTP, have a streamed body cap.
