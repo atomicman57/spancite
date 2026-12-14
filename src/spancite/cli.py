@@ -17,10 +17,11 @@ def main(version: bool = typer.Option(False, "--version")) -> None:
 def serve(host: str = "127.0.0.1", port: int = 8080) -> None:
     import uvicorn
 
-    from spancite.api.app import create_app
+    from spancite.api.demo import application
     from spancite.config import Settings
 
-    uvicorn.run(create_app(Settings()), host=host, port=port)
+    settings = Settings()
+    uvicorn.run(application(settings), host=host, port=port, proxy_headers=not settings.demo_mode)
 
 
 @app.command()

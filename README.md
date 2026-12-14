@@ -2,7 +2,7 @@
 
 Read-only incident investigation for OpenTelemetry data. Every retained claim cites evidence retrieved during that investigation, with a quote checked by code.
 
-SpanCite is a personal reference project, single-tenant and single-node. It has not been deployed to production. [Datadog Bits AI SRE](https://www.datadoghq.com/product/bits-ai/), [Resolve AI](https://resolve.ai/) and [HolmesGPT](https://github.com/HolmesGPT/holmesgpt) address broader production needs. This project keeps the investigator, grounding contract and evaluation code small enough to inspect.
+SpanCite is a personal reference project, single-tenant and single-node. It has not been deployed as a production service. A hosted offline demo only replays a bundled sample. [Datadog Bits AI SRE](https://www.datadoghq.com/product/bits-ai/), [Resolve AI](https://resolve.ai/) and [HolmesGPT](https://github.com/HolmesGPT/holmesgpt) address broader production needs. This project keeps the investigator, grounding contract and evaluation code small enough to inspect.
 
 **Live demo:** [read-only offline demo](https://spancite-demo-blessing-philips-projects.vercel.app) of the bundled sample. No model key and no paid API calls.
 
@@ -53,6 +53,18 @@ docker compose down
 ```
 
 The API's default replay directory targets `synthetic-01-deploy_regression`. For the HTTP replay demo, ingest that scenario and POST its `incident.json` unchanged. Replays require an exact incident and data set; a mismatch fails closed rather than contacting a model.
+
+## Live demo
+
+The hosted page is a read-only offline replay of the bundled `hookrelay-429-storm` sample. It is a hosted demo, not a production deployment. The transcript is a scripted oracle, not a recorded model prediction. No model key is used, and the service does not call a paid API or fetch URLs.
+
+[`web/index.html`](web/index.html) and [`web/demo.json`](web/demo.json) are that snapshot. Regenerate them from the replay with `uv run python tools/export_public_demo.py`. The same demo runs locally with no bearer token:
+
+```sh
+SPANCITE_DEMO_MODE=1 uv run spancite serve
+```
+
+`GET /` is the page and `GET /api/demo` is the report JSON. Ingest, incident, and investigation routes are not mounted. The public placeholder `SPANCITE_BEARER_TOKEN=local-demo-only` is not a credential for this mode. Requests have a per-client rate limit and a small body cap. Demo mode always uses its own private temporary SQLite database and removes it on shutdown; `SPANCITE_DATABASE` is ignored. See [Security policy](SECURITY.md) for the Python and Node guard boundaries and proxy opt-in.
 
 ## HTTP API
 
@@ -106,7 +118,7 @@ No live accuracy, reliability, latency or cost result is claimed. [Thresholds](e
 
 Logs and tool errors are untrusted. Per-run envelopes, control-character removal, byte caps, best-effort secret redaction and inert report rendering reduce exposure. No remediation, write, shell, URL fetch or messaging tools exist. A prompt defense cannot guarantee resistance, and the application does not install a network firewall.
 
-No LangChain, vector database, multi-agent orchestration, metrics-signal ingestion, protobuf receiver, Kubernetes, multi-tenancy, cross-incident memory, streaming API or web UI. SQLite limits ingestion to one writer. Model usage is reported after responses; live reservation bounds remain estimates and require provider-side billing enforcement.
+No LangChain, vector database, multi-agent orchestration, metrics-signal ingestion, protobuf receiver, Kubernetes, multi-tenancy, cross-incident memory, or streaming API. The only browser page is the offline demo above. SQLite limits ingestion to one writer. Model usage is reported after responses; live reservation bounds remain estimates and require provider-side billing enforcement.
 
 [Security policy](SECURITY.md) · [Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Measured offline benchmarks](bench/results/README.md)
 

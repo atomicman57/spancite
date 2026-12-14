@@ -6,7 +6,7 @@ Report vulnerabilities through GitHub private vulnerability reporting. If that i
 
 ## Current posture
 
-The investigator has read-only query tools, no shell, URL fetcher, remediation or messaging tools. Store queries use separate query_only connections and bound parameters. HTTP requires a static bearer token; health/readiness disclose no incident data. stdio MCP trusts the local process owner. HTTP API and MCP are single-tenant and should be bound to loopback or placed behind a TLS gateway.
+The investigator has read-only query tools, no shell, URL fetcher, remediation or messaging tools. Store queries use separate query_only connections and bound parameters. The default HTTP API requires a static bearer token; health and readiness disclose no incident data. `SPANCITE_DEMO_MODE=1` is an explicit offline exception: it serves only the bundled sample, ignores bearer tokens, forces the replay provider, and does not export traces or fetch URLs. Do not point that mode at private telemetry. stdio MCP trusts the local process owner. The default HTTP API and MCP are single-tenant and should be bound to loopback or placed behind a TLS gateway.
 
 Tool fields and JSON outputs have caps. Ingest supports bounded gzip expansion and best-effort redaction. Report Markdown escapes HTML and syntax and removes URLs. Injection fixtures test behavior but do not guarantee resistance. Real attacker-authored evidence can satisfy the grounding verifier.
 
@@ -17,3 +17,19 @@ Containers run as a non-root user. Actions are SHA-pinned; uv.lock records depen
 Live evals are absent from PR execution and require owner-controlled secrets. Dollar reservations are conservative estimates and cannot replace provider-side hard billing caps. Review dated prices and model names before authorizing live runs.
 
 The image removes runtime pip and upgrades Debian security packages during build. Trivy's secret scanner has one narrow allow-rule for the official Anthropic SDK's exact `{"type": "service_account"}` type-only documentation example. It contains no credential fields. No vulnerability IDs or real credential patterns are suppressed.
+
+The Python offline demo uses a private temporary database for each app lifespan;
+`SPANCITE_DATABASE` is never used for sample ingestion. The directory is removed
+on shutdown. Demo guards use a global token bucket plus at most 4,096 client
+buckets, evicting idle clients after five minutes and the least recently used
+client when full. Eviction permits a returning client a fresh burst; the global
+bucket remains the aggregate bound.
+
+`spancite serve` with `SPANCITE_DEMO_MODE=1` runs the Python `DemoGuard`.
+`node web/server.mjs` runs the independent Node guard for committed static assets.
+A static hosting provider does not execute either guard unless configured to run
+that server. Both servers ignore `X-Forwarded-For` by default. Set
+`SPANCITE_DEMO_TRUST_FORWARDED_FOR=1` only behind a trusted proxy that replaces that
+header and blocks direct access; the first valid IP then identifies the client.
+The Python demo disables Uvicorn's implicit proxy-header processing. Both demo
+servers support HEAD on their GET routes.
