@@ -4,7 +4,7 @@ Read-only incident investigation for OpenTelemetry data. Every retained claim ci
 
 SpanCite is a personal reference project, single-tenant and single-node. It has not been deployed as a production service. A hosted offline demo only replays a bundled sample. [Datadog Bits AI SRE](https://www.datadoghq.com/product/bits-ai/), [Resolve AI](https://resolve.ai/) and [HolmesGPT](https://github.com/HolmesGPT/holmesgpt) address broader production needs. This project keeps the investigator, grounding contract and evaluation code small enough to inspect.
 
-**Live demo:** [read-only offline demo](https://spancite-demo-blessing-philips-projects.vercel.app) of the bundled sample. No model key and no paid API calls.
+**Live demo:** [read-only offline demo](https://spancite-demo.vercel.app) of the bundled sample. No model key and no paid API calls.
 
 ![Offline SpanCite replay ingesting local telemetry, producing a cited report and passing all 24 evaluations at zero cost](docs/media/offline-replay.gif)
 
