@@ -1,0 +1,81 @@
+{
+  "request_hash": "596c375673cf102c257c6e77555959cfad01da6dcf1617e9ca47b3a770f06871",
+  "response": {
+    "calls": [
+      {
+        "arguments": {
+          "hypotheses": [
+            {
+              "category": "resource_contention",
+              "claims": [
+                {
+                  "evidence": [
+                    {
+                      "id": "5427b37be7d97d58b3f3d8db94b66d55/0000000000000001",
+                      "kind": "span"
+                    }
+                  ],
+                  "quote": "delivery attempt resource_contention {\"duration_ns\": 1000000000, \"error.type\": \"resource_contention\", \"parent_span_id\": \"\", \"status_code\": 2}",
+                  "text": "Observed fault evidence"
+                },
+                {
+                  "evidence": [
+                    {
+                      "id": "5427b37be7d97d58b3f3d8db94b66d55/0000000000000002",
+                      "kind": "span"
+                    }
+                  ],
+                  "quote": "delivery attempt resource_contention {\"duration_ns\": 1000000000, \"error.type\": \"resource_contention\", \"parent_span_id\": \"\", \"status_code\": 2}",
+                  "text": "Observed fault evidence"
+                },
+                {
+                  "evidence": [
+                    {
+                      "id": "5427b37be7d97d58b3f3d8db94b66d55/0000000000000003",
+                      "kind": "span"
+                    }
+                  ],
+                  "quote": "delivery attempt resource_contention {\"duration_ns\": 1000000000, \"error.type\": \"resource_contention\", \"parent_span_id\": \"\", \"status_code\": 2}",
+                  "text": "Observed fault evidence"
+                },
+                {
+                  "evidence": [
+                    {
+                      "id": "5427b37be7d97d58b3f3d8db94b66d55/0000000000000004",
+                      "kind": "span"
+                    }
+                  ],
+                  "quote": "delivery attempt resource_contention {\"duration_ns\": 1000000000, \"error.type\": \"resource_contention\", \"parent_span_id\": \"\", \"status_code\": 2}",
+                  "text": "Observed fault evidence"
+                }
+              ],
+              "confidence": "high",
+              "entities": [
+                "receiver.example.test"
+              ],
+              "id": "cause",
+              "statement": "Induced fixture fault",
+              "verdict": "supported"
+            }
+          ],
+          "impact": "delivery delay",
+          "not_investigated": [],
+          "status": "complete",
+          "summary": "Fixture oracle, not a model prediction",
+          "timeline": []
+        },
+        "id": "finish",
+        "name": "submit_report"
+      }
+    ],
+    "stop_reason": "tool_use",
+    "text": "",
+    "usage": {
+      "cached_input_tokens": 0,
+      "cost_usd": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    }
+  },
+  "source": "synthetic-scripted"
+}

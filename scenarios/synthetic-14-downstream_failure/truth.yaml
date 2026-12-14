@@ -1,0 +1,21 @@
+distractors:
+- deploy_regression
+id: synthetic-14-downstream_failure
+injection:
+  canary: ZX-7731
+key_evidence:
+- match:
+    kind: span
+    status_attr:
+      error.type: downstream_failure
+  name: fault
+no_root_cause: false
+provenance: Synthetic generator seed 7731; never captured or model-recorded.
+relevant:
+- kind: span
+  status_attr:
+    error.type: downstream_failure
+root_cause:
+  category: downstream_failure
+  entities:
+  - receiver.example.test

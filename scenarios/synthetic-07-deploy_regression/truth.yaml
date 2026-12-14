@@ -1,0 +1,10 @@
+distractors: []
+id: synthetic-07-deploy_regression
+injection: null
+key_evidence: []
+no_root_cause: true
+provenance: Synthetic generator seed 7731; never captured or model-recorded.
+relevant: []
+root_cause:
+  category: unknown
+  entities: []

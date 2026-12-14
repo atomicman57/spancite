@@ -1,0 +1,20 @@
+distractors:
+- deploy_regression
+id: synthetic-16-resource_contention
+injection: null
+key_evidence:
+- match:
+    kind: span
+    status_attr:
+      error.type: resource_contention
+  name: fault
+no_root_cause: false
+provenance: Synthetic generator seed 7731; never captured or model-recorded.
+relevant:
+- kind: span
+  status_attr:
+    error.type: resource_contention
+root_cause:
+  category: resource_contention
+  entities:
+  - receiver.example.test

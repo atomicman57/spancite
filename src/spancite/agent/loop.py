@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from pydantic import ValidationError
 
+from spancite.agent.briefing import briefing as build_briefing
 from spancite.agent.budget import Budget, Limits
 from spancite.agent.guard import envelope, new_boundary
 from spancite.agent.ledger import EvidenceLedger
@@ -34,7 +35,7 @@ async def investigate(
     budget = Budget(limits, clock)
     ledger = EvidenceLedger()
     messages = [Message(role="system", content=PROMPT)]
-    briefing = tools.call("list_error_spikes", {"start": incident.start, "end": incident.end})
+    briefing = build_briefing(incident, tools)
     ledger.add(briefing)
     boundary = new_boundary()
     messages.append(

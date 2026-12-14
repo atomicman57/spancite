@@ -1,0 +1,81 @@
+{
+  "request_hash": "6e9ea8d16863458f7096a69073229ae475cd1b6c48bd6b09523efe768606d9c4",
+  "response": {
+    "calls": [
+      {
+        "arguments": {
+          "hypotheses": [
+            {
+              "category": "worker_crash",
+              "claims": [
+                {
+                  "evidence": [
+                    {
+                      "id": "4b6d12f5c0d4c6661df4cd5968e23981/0000000000000001",
+                      "kind": "span"
+                    }
+                  ],
+                  "quote": "delivery attempt worker_crash {\"duration_ns\": 1000000000, \"error.type\": \"worker_crash\", \"parent_span_id\": \"\", \"status_code\": 2}",
+                  "text": "Observed fault evidence"
+                },
+                {
+                  "evidence": [
+                    {
+                      "id": "4b6d12f5c0d4c6661df4cd5968e23981/0000000000000002",
+                      "kind": "span"
+                    }
+                  ],
+                  "quote": "delivery attempt worker_crash {\"duration_ns\": 1000000000, \"error.type\": \"worker_crash\", \"parent_span_id\": \"\", \"status_code\": 2}",
+                  "text": "Observed fault evidence"
+                },
+                {
+                  "evidence": [
+                    {
+                      "id": "4b6d12f5c0d4c6661df4cd5968e23981/0000000000000003",
+                      "kind": "span"
+                    }
+                  ],
+                  "quote": "delivery attempt worker_crash {\"duration_ns\": 1000000000, \"error.type\": \"worker_crash\", \"parent_span_id\": \"\", \"status_code\": 2}",
+                  "text": "Observed fault evidence"
+                },
+                {
+                  "evidence": [
+                    {
+                      "id": "4b6d12f5c0d4c6661df4cd5968e23981/0000000000000004",
+                      "kind": "span"
+                    }
+                  ],
+                  "quote": "delivery attempt worker_crash {\"duration_ns\": 1000000000, \"error.type\": \"worker_crash\", \"parent_span_id\": \"\", \"status_code\": 2}",
+                  "text": "Observed fault evidence"
+                }
+              ],
+              "confidence": "high",
+              "entities": [
+                "receiver.example.test"
+              ],
+              "id": "cause",
+              "statement": "Induced fixture fault",
+              "verdict": "supported"
+            }
+          ],
+          "impact": "delivery delay",
+          "not_investigated": [],
+          "status": "complete",
+          "summary": "Fixture oracle, not a model prediction",
+          "timeline": []
+        },
+        "id": "finish",
+        "name": "submit_report"
+      }
+    ],
+    "stop_reason": "tool_use",
+    "text": "",
+    "usage": {
+      "cached_input_tokens": 0,
+      "cost_usd": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    }
+  },
+  "source": "synthetic-scripted"
+}

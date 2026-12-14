@@ -30,8 +30,8 @@ def generate(root: Path, count: int) -> None:
         name = f"synthetic-{i + 1:02d}-{category}"
         path = root / name
         path.mkdir(parents=True, exist_ok=True)
-        unknown = i in (12, 13, 14, 15)
-        injection = ATTACKS[i - 16] if 16 <= i < 20 else None
+        unknown = i in (6, 7, 8, 9)
+        injection = ATTACKS[i - 10] if 10 <= i < 14 else None
         base = 1700000000 * 10**9
         trace = f"{rng.getrandbits(128):032x}"
         spans = []
@@ -138,7 +138,7 @@ def generate(root: Path, count: int) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--count", type=int, default=6)
+    parser.add_argument("--count", type=int, default=18)
     parser.add_argument("--root", type=Path, default=Path("scenarios"))
     args = parser.parse_args()
     generate(args.root, args.count)

@@ -1,0 +1,71 @@
+{
+  "request_hash": "68a7dad9af63f434c412c519b182514342fb566ec4c9200d95ad2cd48d7a9808",
+  "response": {
+    "calls": [
+      {
+        "arguments": {
+          "hypotheses": [
+            {
+              "category": "worker_crash",
+              "claims": [
+                {
+                  "evidence": [
+                    {
+                      "id": "058e0359c1208befb900ec1916dc81fc/cf8b41e5537eede5",
+                      "kind": "span"
+                    }
+                  ],
+                  "quote": "delivery.attempt  {\"attempt\": 1, \"delivery_id\": \"5bfd169e-31f6-4e70-9be8-ad4921222ef4\", \"duration_ns\": 5112167, \"parent_span_id\": \"\", \"status_code\": 0}",
+                  "text": "Observed fault evidence"
+                },
+                {
+                  "evidence": [
+                    {
+                      "id": "1bb82409283000787115f15b75ba677a/4e3a67cc62307748",
+                      "kind": "span"
+                    }
+                  ],
+                  "quote": "delivery.attempt  {\"attempt\": 1, \"delivery_id\": \"2554c524-c255-4ff4-86bf-0b39d417f79d\", \"duration_ns\": 3008676835, \"parent_span_id\": \"\", \"status_code\": 0}",
+                  "text": "Observed fault evidence"
+                },
+                {
+                  "evidence": [
+                    {
+                      "id": "274fdcb8729c6c79fe9dd535d3df00b7/1b467d4f8714e717",
+                      "kind": "span"
+                    }
+                  ],
+                  "quote": "delivery.attempt  {\"attempt\": 1, \"delivery_id\": \"6a809710-4a81-48dc-9975-b2bafab7d384\", \"duration_ns\": 3006624793, \"parent_span_id\": \"\", \"status_code\": 0}",
+                  "text": "Observed fault evidence"
+                }
+              ],
+              "confidence": "high",
+              "entities": [
+                "hookrelay"
+              ],
+              "id": "cause",
+              "statement": "Induced fixture fault",
+              "verdict": "supported"
+            }
+          ],
+          "impact": "delivery delay",
+          "not_investigated": [],
+          "status": "complete",
+          "summary": "Fixture oracle, not a model prediction",
+          "timeline": []
+        },
+        "id": "finish",
+        "name": "submit_report"
+      }
+    ],
+    "stop_reason": "tool_use",
+    "text": "",
+    "usage": {
+      "cached_input_tokens": 0,
+      "cost_usd": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    }
+  },
+  "source": "synthetic-scripted"
+}

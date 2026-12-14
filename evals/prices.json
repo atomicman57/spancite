@@ -1,0 +1,9 @@
+{
+  "as_of": "2026-12-14",
+  "units": "USD per million tokens; standard tier, no cache discounts",
+  "sources": ["https://platform.claude.com/docs/en/about-claude/pricing", "https://developers.openai.com/api/docs/pricing"],
+  "models": {
+    "claude-sonnet-4-6": {"input": 3.0, "output": 15.0},
+    "gpt-6.2-sol": {"input": 2.0, "output": 10.0}
+  }
+}
