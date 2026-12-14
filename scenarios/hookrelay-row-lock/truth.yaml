@@ -1,0 +1,18 @@
+distractors:
+- deploy_regression
+id: hookrelay-row-lock
+key_evidence:
+- match: &id001
+    body_contains: delivery.attempt
+    kind: span
+    service: hookrelay
+  name: captured-fault
+provenance: Captured local induced fault; two 429 and two 500 variants reuse the same
+  capture. Root cause known by construction, not inferred from an explicit crash/lock
+  span. Decoy service/version is synthetic. See capture.json.
+relevant:
+- *id001
+root_cause:
+  category: resource_contention
+  entities:
+  - hookrelay

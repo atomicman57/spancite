@@ -1,0 +1,19 @@
+distractors:
+- deploy_regression
+id: hookrelay-retry-burst
+key_evidence:
+- match: &id001
+    kind: span
+    service: hookrelay
+    status_attr:
+      http.response.status_code: 500
+  name: captured-fault
+provenance: Captured local induced fault; two 429 and two 500 variants reuse the same
+  capture. Root cause known by construction, not inferred from an explicit crash/lock
+  span. Decoy service/version is synthetic. See capture.json.
+relevant:
+- *id001
+root_cause:
+  category: downstream_failure
+  entities:
+  - hookrelay

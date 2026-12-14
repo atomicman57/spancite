@@ -23,7 +23,9 @@ def attributes(items: list[dict[str, Any]]) -> dict[str, Any]:
         if isinstance(value, dict):
             for key in ("stringValue", "intValue", "doubleValue", "boolValue"):
                 if key in value:
-                    result[str(item.get("key", ""))[:200]] = value[key]
+                    result[str(item.get("key", ""))[:200]] = (
+                        int(value[key]) if key == "intValue" else value[key]
+                    )
                     break
     return result
 

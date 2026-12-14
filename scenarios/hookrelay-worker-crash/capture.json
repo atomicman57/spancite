@@ -1,0 +1,10 @@
+{
+  "assertions": [
+    "workers SIGKILL while leases active; all tenant deliveries recovered"
+  ],
+  "end_ns": 1797229821371476000,
+  "fault": "worker",
+  "runtime_version": "de80b09",
+  "source_commit": "de80b0960ed59973bc37b27ca62e7a6f9e7bfe9c",
+  "start_ns": 1797229809053342000
+}
