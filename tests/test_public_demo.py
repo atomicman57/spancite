@@ -1,0 +1,204 @@
+import asyncio
+import json
+import tempfile
+from html import escape
+from pathlib import Path
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from spancite.api.demo import DemoGuard, application, create_demo_app, demo_database_path
+from spancite.config import Settings
+from spancite.public_demo import bundled_scenario, locate_scenario, render_demo_page
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_demo_service_matches_committed_replay(tmp_path, monkeypatch):
+    monkeypatch.setenv("SPANCITE_PROVIDER", "anthropic")
+    monkeypatch.setenv("SPANCITE_MODEL", "claude-sonnet")
+    monkeypatch.setenv("SPANCITE_OTLP_ENDPOINT", "http://127.0.0.1:9/v1/traces")
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test-should-not-leak")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test-should-not-leak")
+    calls: list[str | None] = []
+    monkeypatch.setattr(
+        "spancite.api.demo.configure_tracing", lambda endpoint=None: calls.append(endpoint)
+    )
+    app = create_demo_app(tmp_path / "demo.db")
+    with TestClient(app) as client:
+        page = client.get("/")
+        payload = client.get("/api/demo")
+        same = client.get("/demo.json")
+        denied = client.post(
+            "/v1/traces",
+            json={"resourceSpans": []},
+            headers={"Authorization": "Bearer local-demo-only"},
+        )
+        assert page.status_code == 200
+        assert page.headers["content-type"].startswith("text/html")
+        assert page.headers["x-content-type-options"] == "nosniff"
+        assert "default-src 'none'" in page.headers["content-security-policy"]
+        assert "<script" not in page.text.lower()
+        assert "Offline demo" in page.text
+        assert "scripted oracle" in page.text
+        assert "not a production deployment" in page.text
+        assert "local-demo-only" not in page.text
+        assert "sk-test-should-not-leak" not in page.text
+        assert "sk-ant-test-should-not-leak" not in page.text
+        assert payload.status_code == 200
+        body = payload.json()
+        assert body["mode"] == "offline-demo"
+        assert body["provider"] == "replay"
+        assert body["transcript"] == "scripted-oracle"
+        assert body["scenario_id"] == "hookrelay-429-storm"
+        assert body["report"]["status"] == "complete"
+        assert same.json() == body
+        assert client.get("/healthz").json() == {"status": "ok"}
+        assert client.get("/readyz").json() == {"status": "ready"}
+        assert denied.status_code == 405
+        view = app.state.demo
+        assert page.text == render_demo_page(view)
+        quote = view.report.hypotheses[0].claims[0].quote
+        assert escape(quote) in page.text
+        assert (ROOT / "web" / "index.html").read_text() == page.text
+        assert json.loads((ROOT / "web" / "demo.json").read_text()) == body
+    assert calls == [None]
+
+
+def test_demo_guard_limits_requests():
+    app = FastAPI()
+
+    @app.get("/healthz")
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    app.add_middleware(DemoGuard, burst=1, rate=0.0, global_burst=10, global_rate=0)
+    with TestClient(app) as client:
+        assert client.get("/healthz").status_code == 200
+        limited = client.get("/healthz")
+        assert limited.status_code == 429
+        assert limited.json()["error"] == "rate_limited"
+
+
+def test_demo_guard_rejects_writes_and_oversized_requests():
+    app = FastAPI()
+
+    @app.get("/healthz")
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    app.add_middleware(DemoGuard, burst=20, rate=1)
+    with TestClient(app) as client:
+        assert client.post("/healthz").status_code == 405
+        long = client.get("/healthz", params={"q": "x" * 300})
+        assert long.status_code == 414
+
+    status, body = _invoke(
+        app,
+        headers=[(b"content-length", b"99999")],
+    )
+    assert status == 413
+    assert b"body exceeds cap" in body
+    status, _body = _invoke(
+        app,
+        headers=[(b"transfer-encoding", b"chunked")],
+    )
+    assert status == 413
+    status, _body = _invoke(app, path="/../../etc/passwd")
+    assert status == 414
+
+
+def test_demo_mode_is_read_only_without_a_token(monkeypatch):
+    monkeypatch.delenv("SPANCITE_DATABASE", raising=False)
+    monkeypatch.delenv("SPANCITE_BEARER_TOKEN", raising=False)
+    app = application(Settings(demo_mode=True))
+    paths = {getattr(route, "path", "") for route in app.routes}
+    assert "/api/demo" in paths
+    assert "/v1/traces" not in paths
+    assert "/api/incidents" not in paths
+
+
+def test_default_application_still_requires_a_token():
+    with pytest.raises(ValueError, match="SPANCITE_BEARER_TOKEN"):
+        application(Settings(bearer_token=None, demo_mode=False))
+
+
+def test_demo_mode_flag(monkeypatch):
+    monkeypatch.setenv("SPANCITE_DEMO_MODE", "1")
+    assert Settings().demo_mode is True
+
+
+def test_demo_database_defaults_to_temp(monkeypatch):
+    monkeypatch.delenv("SPANCITE_DATABASE", raising=False)
+    expected = Path(tempfile.gettempdir()) / "spancite-demo.db"
+    assert demo_database_path(Settings()) == expected
+
+
+def test_demo_database_respects_env(monkeypatch, tmp_path):
+    chosen = tmp_path / "chosen.db"
+    monkeypatch.setenv("SPANCITE_DATABASE", str(chosen))
+    assert demo_database_path(Settings()) == chosen
+
+
+def test_bundled_scenario_ignores_cwd(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    found = bundled_scenario()
+    assert found.name == "hookrelay-429-storm"
+    assert (found / "incident.json").is_file()
+
+
+def test_locate_scenario_uses_a_later_root(tmp_path):
+    root = tmp_path / "app"
+    scenario = root / "scenarios" / "hookrelay-429-storm"
+    (scenario / "cassettes").mkdir(parents=True)
+    (scenario / "incident.json").write_text("{}")
+    package = tmp_path / "elsewhere" / "pkg" / "public_demo.py"
+    assert locate_scenario((package, root)) == scenario
+
+
+def test_missing_scenario_fails_closed(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        locate_scenario((tmp_path / "missing.py",))
+
+
+def _invoke(
+    app: FastAPI,
+    *,
+    method: str = "GET",
+    path: str = "/healthz",
+    query: bytes = b"",
+    headers: list[tuple[bytes, bytes]] | None = None,
+) -> tuple[int, bytes]:
+    status: dict[str, int] = {}
+    chunks: list[bytes] = []
+
+    async def receive() -> dict[str, object]:
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def send(message: dict[str, object]) -> None:
+        if message["type"] == "http.response.start":
+            code = message["status"]
+            if isinstance(code, int):
+                status["code"] = code
+        elif message["type"] == "http.response.body":
+            body = message.get("body", b"")
+            if isinstance(body, bytes):
+                chunks.append(body)
+
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "http_version": "1.1",
+        "method": method,
+        "scheme": "http",
+        "path": path,
+        "raw_path": path.encode(),
+        "query_string": query,
+        "headers": headers or [],
+        "client": ("203.0.113.5", 9),
+        "server": ("test", 80),
+    }
+
+    asyncio.run(app(scope, receive, send))
+    return status["code"], b"".join(chunks)

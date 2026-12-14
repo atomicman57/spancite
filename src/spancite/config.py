@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     max_body_bytes: int = Field(default=4 * 1024 * 1024, gt=0)
     max_concurrency: int = Field(default=2, ge=1, le=16)
     otlp_endpoint: str | None = None
+    demo_mode: bool = False
     provider: Literal["replay", "anthropic", "openai"] = "replay"
     model: str = ""
     prices_file: Path = Path("evals/prices.json")

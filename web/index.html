@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>SpanCite offline demo</title>
+<style>
+:root { color-scheme: light dark; }
+body { margin: 0; background: Canvas; color: CanvasText;
+  font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 44rem; margin: 0 auto; padding: 1.25rem 1.25rem 3rem; }
+.banner { display: inline-block; margin: 0; padding: 0.15rem 0.6rem;
+  border: 1px solid; border-radius: 999px; font-size: 0.85rem; }
+h1 { font-size: 1.7rem; line-height: 1.2; margin: 0.8rem 0 0.4rem; }
+h2 { font-size: 1.05rem; margin: 1.4rem 0 0.3rem; }
+a { color: inherit; }
+.card { margin-top: 1rem; padding-top: 0.2rem; border-top: 1px solid; }
+.quote { white-space: pre-wrap; overflow-wrap: anywhere;
+  font-family: ui-monospace, monospace; font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<main>
+<p class="banner">Offline demo · scripted replay · not a production deployment</p>
+<h1>SpanCite</h1>
+<p>Offline replay of the bundled hookrelay-429-storm sample. The transcript is a scripted oracle, not a recorded model prediction. No model key is used and this service does not call a paid API or fetch URLs. This is a hosted demo, not a production deployment.</p>
+<p><a href="https://github.com/atomicman57/spancite">Source repository</a> · <a href="demo.json">Report JSON</a></p>
+<h2>Sample</h2>
+<p>Scenario: hookrelay-429-storm</p>
+<p>Incident: hookrelay-429-storm</p>
+<p>Window: 2026-12-14T06:28:37.798023546Z to 2026-12-14T06:28:38.802284672Z</p>
+<p>Report status: complete</p>
+<p>Report status is the verifier outcome for this scripted replay, not a production reliability measurement. Grounding checks that retained claims quote evidence from this run. It does not prove cause.</p>
+<h2>Summary</h2>
+<p>Fixture oracle, not a model prediction</p>
+<h2>Impact</h2>
+<p>delivery delay</p>
+<h2>Hypotheses</h2>
+<section class="card">
+<h2>Induced fixture fault</h2>
+<p>supported, high · rate_limiting</p>
+<p>Entities: hookrelay</p>
+<p>Observed fault evidence</p>
+<p>Evidence: span:08ac440fd7aa4e5411e6366620b4544c/dfb1c2a5e05bb0dc</p>
+<pre class="quote">POST  {&quot;critical_path_estimate&quot;: true, &quot;duration_ns&quot;: 141166, &quot;error.type&quot;: &quot;429&quot;, &quot;http.response.status_code&quot;: 429, &quot;parent_span_id&quot;: &quot;&quot;, &quot;status_code&quot;: 2}</pre>
+<p>Observed fault evidence</p>
+<p>Evidence: span:16067ff18a0229c4a793662935facc45/d458c8764dc403bb</p>
+<pre class="quote">POST  {&quot;critical_path_estimate&quot;: true, &quot;duration_ns&quot;: 234875, &quot;error.type&quot;: &quot;429&quot;, &quot;http.response.status_code&quot;: 429, &quot;parent_span_id&quot;: &quot;&quot;, &quot;status_code&quot;: 2}</pre>
+<p>Observed fault evidence</p>
+<p>Evidence: span:5fc051c60b7324dc17000b6acb3f3c71/af602b39da069e19</p>
+<pre class="quote">POST  {&quot;critical_path_estimate&quot;: true, &quot;duration_ns&quot;: 910292, &quot;error.type&quot;: &quot;429&quot;, &quot;http.response.status_code&quot;: 429, &quot;parent_span_id&quot;: &quot;&quot;, &quot;status_code&quot;: 2}</pre>
+</section>
+</main>
+</body>
+</html>

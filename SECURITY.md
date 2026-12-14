@@ -6,7 +6,7 @@ Report vulnerabilities through GitHub private vulnerability reporting. If that i
 
 ## Current posture
 
-The investigator has read-only query tools, no shell, URL fetcher, remediation or messaging tools. Store queries use separate query_only connections and bound parameters. HTTP requires a static bearer token; health/readiness disclose no incident data. stdio MCP trusts the local process owner. HTTP API and MCP are single-tenant and should be bound to loopback or placed behind a TLS gateway.
+The investigator has read-only query tools, no shell, URL fetcher, remediation or messaging tools. Store queries use separate query_only connections and bound parameters. The default HTTP API requires a static bearer token; health and readiness disclose no incident data. `SPANCITE_DEMO_MODE=1` is an explicit offline exception: it serves only the bundled sample, ignores bearer tokens, forces the replay provider, and does not export traces or fetch URLs. Do not point that mode at private telemetry. stdio MCP trusts the local process owner. The default HTTP API and MCP are single-tenant and should be bound to loopback or placed behind a TLS gateway.
 
 Tool fields and JSON outputs have caps. Ingest supports bounded gzip expansion and best-effort redaction. Report Markdown escapes HTML and syntax and removes URLs. Injection fixtures test behavior but do not guarantee resistance. Real attacker-authored evidence can satisfy the grounding verifier.
 
