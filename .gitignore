@@ -11,3 +11,4 @@ htmlcov/
 *.db-wal
 .env
 dist/
+.capture/

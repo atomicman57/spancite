@@ -32,11 +32,14 @@ class CompletionRequest(StrictModel):
     max_output_tokens: int = Field(default=2048, ge=1)
 
 
+StopReason = Literal["end_turn", "tool_use", "max_tokens", "refusal", "error"]
+
+
 class CompletionResponse(StrictModel):
     calls: list[ToolCall] = Field(default_factory=list)
     text: str = ""
     usage: Usage = Field(default_factory=Usage)
-    stop_reason: Literal["end_turn", "tool_use", "max_tokens", "refusal", "error"] = "tool_use"
+    stop_reason: StopReason = "tool_use"
 
 
 class Provider(Protocol):
