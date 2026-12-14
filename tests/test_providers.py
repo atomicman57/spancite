@@ -31,7 +31,12 @@ async def test_shared_http_contract(provider_name):
                     {"type": "tool_use", "id": "call1", "name": "submit_report", "input": {}}
                 ],
                 "stop_reason": "tool_use",
-                "usage": {"input_tokens": 10, "output_tokens": 5},
+                "usage": {
+                    "input_tokens": 10,
+                    "output_tokens": 5,
+                    "cache_read_input_tokens": 3,
+                    "cache_creation_input_tokens": 2,
+                },
             }
         else:
             assert request.url.path == "/v1/responses"
@@ -72,7 +77,8 @@ async def test_shared_http_contract(provider_name):
         response = await provider.complete(req)
         assert response.calls[0].name == "submit_report"
         assert response.calls[0].id == "call1"
-        assert response.usage.input_tokens == 10
+        assert response.usage.input_tokens == (15 if provider_name == "anthropic" else 10)
+        assert response.usage.cached_input_tokens == (3 if provider_name == "anthropic" else 0)
         assert response.usage.output_tokens == 5
         assert captured[0]["tools"][0]["strict"] is True
         assert "temperature" not in captured[0]

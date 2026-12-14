@@ -82,7 +82,11 @@ class AnthropicProvider:
             text=text,
             stop_reason=reason,
             usage=Usage(
-                input_tokens=usage["input_tokens"],
+                input_tokens=(
+                    usage["input_tokens"]
+                    + (usage.get("cache_read_input_tokens", 0) or 0)
+                    + (usage.get("cache_creation_input_tokens", 0) or 0)
+                ),
                 output_tokens=usage["output_tokens"],
                 cached_input_tokens=usage.get("cache_read_input_tokens", 0) or 0,
             ),
