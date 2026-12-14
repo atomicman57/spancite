@@ -1,0 +1,292 @@
+import json
+from pathlib import Path
+from typing import Any
+
+from pydantic import BaseModel, ValidationError
+
+from spancite.store.db import connection
+from spancite.store.ingest import stable_id
+from spancite.tools.models import (
+    Deploys,
+    Evidence,
+    GetTrace,
+    IncidentReport,
+    Result,
+    SearchLogs,
+    Spikes,
+)
+
+INPUTS: dict[str, type[BaseModel]] = {
+    "search_logs": SearchLogs,
+    "get_trace": GetTrace,
+    "list_error_spikes": Spikes,
+    "correlate_deploys": Deploys,
+    "get_incident_report": IncidentReport,
+}
+AGENT_TOOLS = tuple(name for name in INPUTS if name != "get_incident_report")
+
+
+def specs() -> list[dict[str, Any]]:
+    return [
+        {
+            "name": name,
+            "description": f"Read-only {name}. Times are Unix nanoseconds.",
+            "input_schema": INPUTS[name].model_json_schema(),
+        }
+        for name in AGENT_TOOLS
+    ]
+
+
+def cap(result: Result, maximum: int = 8192) -> Result:
+    while len(result.model_dump_json().encode()) > maximum and result.items:
+        result.items.pop()
+        result.truncated = True
+        result.hint = "Narrow the query."
+    return result
+
+
+class Tools:
+    def __init__(self, path: Path):
+        self.path = path
+
+    def call(self, name: str, arguments: dict[str, Any]) -> Result:
+        if name not in INPUTS:
+            return Result(error="unknown_tool")
+        try:
+            args = INPUTS[name].model_validate(arguments)
+            if isinstance(args, SearchLogs):
+                result = self.search_logs(args)
+            elif isinstance(args, GetTrace):
+                result = self.get_trace(args)
+            elif isinstance(args, Spikes):
+                result = self.list_error_spikes(args)
+            elif isinstance(args, Deploys):
+                result = self.correlate_deploys(args)
+            else:
+                result = Result(error="report is MCP-only")
+            return cap(result)
+        except (ValidationError, ValueError):
+            return Result(error="invalid_arguments")
+
+    def search_logs(self, args: SearchLogs) -> Result:
+        # Escape the entire query as one FTS phrase. Operators stay literal.
+        phrase = '"' + args.query.replace('"', '""') + '"'
+        end = min(args.end, args.start + 86400 * 10**9)
+        sql = (
+            "SELECT l.* FROM logs l JOIN logs_fts f ON l.rowid=f.rowid "
+            "WHERE logs_fts MATCH ? AND ts_ns BETWEEN ? AND ? AND severity >= ? "
+            "AND (? IS NULL OR service=?) AND (? IS NULL OR trace_id=?) "
+            "ORDER BY ts_ns,log_id LIMIT ?"
+        )
+        with connection(self.path, readonly=True) as db:
+            rows = db.execute(
+                sql,
+                (
+                    phrase,
+                    args.start,
+                    end,
+                    args.min_severity,
+                    args.service,
+                    args.service,
+                    args.trace_id,
+                    args.trace_id,
+                    args.limit + 1,
+                ),
+            ).fetchall()
+        return Result(
+            items=[
+                Evidence(
+                    kind="log",
+                    id=r["log_id"],
+                    text=r["body"][:500],
+                    ts_ns=r["ts_ns"],
+                    service=r["service"],
+                    origin="free_text",
+                    attrs=json.loads(r["attrs"]),
+                )
+                for r in rows[: args.limit]
+            ],
+            total_matched=len(rows),
+            truncated=len(rows) > args.limit,
+        )
+
+    def get_trace(self, args: GetTrace) -> Result:
+        with connection(self.path, readonly=True) as db:
+            rows = db.execute(
+                "SELECT * FROM spans WHERE trace_id=? "
+                "ORDER BY status_code DESC,start_ns,span_id LIMIT 201",
+                (args.trace_id,),
+            ).fetchall()
+        items = []
+        for row in rows[:200]:
+            attrs = {
+                k: v
+                for k, v in json.loads(row["attrs"]).items()
+                if k.startswith(("http.", "db.", "error.", "retry.", "attempt.", "status."))
+            }
+            attrs.update(
+                status_code=row["status_code"],
+                parent_span_id=row["parent_span_id"],
+                duration_ns=row["end_ns"] - row["start_ns"],
+            )
+            text = f"{row['name']} {row['status_message']} {json.dumps(attrs, sort_keys=True)}"
+            items.append(
+                Evidence(
+                    kind="span",
+                    id=f"{row['trace_id']}/{row['span_id']}",
+                    text=text[:2000],
+                    ts_ns=row["start_ns"],
+                    service=row["service"],
+                    origin="structured",
+                    attrs=attrs,
+                )
+            )
+        return cap(Result(items=items, total_matched=len(rows), truncated=len(rows) > 200))
+
+    def list_error_spikes(self, args: Spikes) -> Result:
+        width = args.end - args.start
+        bucket = args.bucket_seconds * 10**9
+        with connection(self.path, readonly=True) as db:
+            rows = db.execute(
+                "SELECT service,name,status_message,(start_ns / ?) * ? AS bucket,"
+                "count(*) AS observed,min(trace_id) AS exemplar FROM spans "
+                "WHERE start_ns >= ? AND start_ns < ? AND status_code=2 "
+                "AND (? IS NULL OR service=?) GROUP BY service,name,status_message,bucket "
+                "HAVING count(*) >= ? ORDER BY observed DESC,service,name,bucket LIMIT ?",
+                (
+                    bucket,
+                    bucket,
+                    args.start,
+                    args.end,
+                    args.service,
+                    args.service,
+                    args.min_count,
+                    args.limit + 1,
+                ),
+            ).fetchall()
+            items = []
+            for row in rows[: args.limit]:
+                baseline = db.execute(
+                    "SELECT count(*) FROM spans WHERE service=? AND name=? "
+                    "AND status_message=? AND status_code=2 AND start_ns>=? AND start_ns<?",
+                    (
+                        row["service"],
+                        row["name"],
+                        row["status_message"],
+                        args.start - width,
+                        args.start,
+                    ),
+                ).fetchone()[0]
+                attrs = dict(
+                    baseline_count=baseline,
+                    observed_count=row["observed"],
+                    ratio=row["observed"] / max(1, baseline),
+                    exemplar_trace_ids=[row["exemplar"]],
+                    operation=row["name"],
+                )
+                text = f"{row['name']} {row['status_message']} {json.dumps(attrs, sort_keys=True)}"
+                items.append(
+                    Evidence(
+                        kind="spike",
+                        id=stable_id(
+                            "sp_",
+                            [
+                                args.model_dump(),
+                                row["service"],
+                                row["name"],
+                                row["status_message"],
+                                row["bucket"],
+                            ],
+                        ),
+                        text=text[:2000],
+                        ts_ns=row["bucket"],
+                        service=row["service"],
+                        origin="structured",
+                        attrs=attrs,
+                        source_refs=["trace:" + row["exemplar"]],
+                    )
+                )
+        return cap(Result(items=items, total_matched=len(rows), truncated=len(rows) > args.limit))
+
+    def correlate_deploys(self, args: Deploys) -> Result:
+        width = args.window_minutes * 60 * 10**9
+        with connection(self.path, readonly=True) as db:
+            rows = db.execute(
+                "SELECT * FROM deploys WHERE first_seen_ns BETWEEN ? AND ? "
+                "AND (? IS NULL OR service=?) ORDER BY first_seen_ns,deploy_id LIMIT 51",
+                (args.around - width, args.around + width, args.service, args.service),
+            ).fetchall()
+            items = []
+            for row in rows[:50]:
+                rates = {}
+                for label, start, end in (
+                    ("before", row["first_seen_ns"] - width, row["first_seen_ns"]),
+                    ("after", row["first_seen_ns"], row["first_seen_ns"] + width),
+                ):
+                    rate = db.execute(
+                        "SELECT avg(status_code=2) FROM spans WHERE service=? "
+                        "AND start_ns>=? AND start_ns<?",
+                        (row["service"], start, end),
+                    ).fetchone()[0]
+                    rates[label] = rate or 0.0
+                items.append(
+                    Evidence(
+                        kind="deploy",
+                        id=row["deploy_id"],
+                        text=row["version"],
+                        ts_ns=row["first_seen_ns"],
+                        service=row["service"],
+                        origin="structured",
+                        attrs={
+                            "source": row["source"],
+                            "correlation_only": True,
+                            "error_rate": rates,
+                        },
+                    )
+                )
+        return cap(Result(items=items, total_matched=len(rows), truncated=len(rows) > 50))
+
+    def resolve(self, ref: str) -> Evidence | None:
+        kind, _, ident = ref.partition(":")
+        if kind == "span":
+            trace, _, _sid = ident.partition("/")
+            return next(
+                (x for x in self.get_trace(GetTrace(trace_id=trace)).items if x.id == ident), None
+            )
+        with connection(self.path, readonly=True) as db:
+            if kind == "trace":
+                row = db.execute(
+                    "SELECT min(start_ns),service FROM spans WHERE trace_id=?", (ident,)
+                ).fetchone()
+                if row[0] is not None:
+                    return Evidence(
+                        kind="trace",
+                        id=ident,
+                        text=ident,
+                        ts_ns=row[0],
+                        service=row[1],
+                        origin="structured",
+                    )
+            if kind == "log":
+                row = db.execute("SELECT * FROM logs WHERE log_id=?", (ident,)).fetchone()
+                if row:
+                    return Evidence(
+                        kind="log",
+                        id=ident,
+                        text=row["body"][:500],
+                        ts_ns=row["ts_ns"],
+                        service=row["service"],
+                        origin="free_text",
+                    )
+            if kind == "deploy":
+                row = db.execute("SELECT * FROM deploys WHERE deploy_id=?", (ident,)).fetchone()
+                if row:
+                    return Evidence(
+                        kind="deploy",
+                        id=ident,
+                        text=row["version"],
+                        ts_ns=row["first_seen_ns"],
+                        service=row["service"],
+                        origin="structured",
+                    )
+        return None
