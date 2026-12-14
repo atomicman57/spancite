@@ -25,4 +25,4 @@ def new_boundary() -> str:
 def inert(text: str) -> str:
     text = sanitize(text, 16000)
     text = re.sub(r"(?i)(?:https?://|www\.)[^\s<>]*", "[URL removed]", text)
-    return html.escape(text).translate({ord(c): "\\" + c for c in "\\`*_{}[]()#!|>~"})
+    return html.escape(text.translate({ord(c): "\\" + c for c in "\\`*_{}[]()#!|~"}))

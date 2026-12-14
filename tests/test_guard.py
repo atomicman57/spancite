@@ -44,3 +44,18 @@ def test_boundary_and_inert():
     assert new_boundary() != new_boundary()
     assert inert("www.evil.test") == r"\[URL removed\]"
     assert envelope("clean", "abc").startswith('<untrusted_data boundary="abc"')
+
+
+@pytest.mark.parametrize(
+    ("raw", "escaped"),
+    [
+        ('"quoted"', "&quot;quoted&quot;"),
+        ("it's", "it&#x27;s"),
+        ("<tag>&", "&lt;tag&gt;&amp;"),
+        ("&#x3c;script&#x3e;", "&amp;\\#x3c;script&amp;\\#x3e;"),
+        ("*bold* [link]", r"\*bold\* \[link\]"),
+    ],
+)
+def test_inert_preserves_html_entities(raw, escaped):
+    assert inert(raw) == escaped
+    assert "&#x27;" == inert("'")
