@@ -15,5 +15,5 @@ def test_eval_prints_actual_cost(monkeypatch, tmp_path):
         app, ["eval", "run", "--provider", "oracle", "--output", str(output)]
     )
     assert result.exit_code == 0, result.output
-    assert "2/3 passed; $0.125;" in result.output
+    assert "2/3 passed; $0.1250;" in result.output
     assert json.loads(output.read_text())["cost_usd"] == 0.125
