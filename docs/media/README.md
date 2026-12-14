@@ -1,8 +1,8 @@
 # README media
 
-Captured on 2026-12-14 from source `ef0cc036bb154d8475b2b9cbb1c2b7e4f24babe8`.
+Re-recorded offline on 2026-12-14 with the CLI rendering fix in this PR.
 
-- `offline-replay.gif`: actual CLI execution of the README's ingest, investigate
+- `offline-replay.gif`: actual CLI execution showing `export SPANCITE_DATABASE="$(mktemp -d)/demo.sqlite"` before the README's ingest, investigate
   and eval commands against `scenarios/hookrelay-429-storm`. An isolated temporary
   SQLite database was selected with `SPANCITE_DATABASE`; both provider key
   environment variables were unset. Replay completed with three fixture span
@@ -14,8 +14,8 @@ Captured on 2026-12-14 from source `ef0cc036bb154d8475b2b9cbb1c2b7e4f24babe8`.
 The replay transcript is a fixture oracle, not a model prediction or a model
 accuracy measurement. No model endpoint or paid API was called.
 
-Terminal capture: `asciinema rec --window-size 100x35` (asciicast v2), rendered
-with `agg --font-size 14 --theme github-dark --fps-cap 8 --idle-time-limit 2`.
+Terminal capture: `asciinema rec --window-size 106x37` (asciicast v2), rendered
+with `agg --font-size 13 --theme github-dark --fps-cap 5 --idle-time-limit 2`.
 The PNG was extracted from the report frame, without rewriting its content.
 Idle pauses are shortened for playback. Every GIF frame and the PNG were
 inspected before commit; they contain only the application terminal output.

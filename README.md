@@ -30,6 +30,7 @@ Run these commands from `main`. Requirements: Python >=3.12 (3.13 primary; CI co
 
 ```sh
 uv sync --locked --all-extras
+export SPANCITE_DATABASE="$(mktemp -d)/demo.sqlite"
 uv run spancite ingest scenarios/hookrelay-429-storm/telemetry.jsonl
 uv run spancite investigate --scenario scenarios/hookrelay-429-storm --provider replay
 uv run spancite eval run --output /tmp/spancite-eval.json

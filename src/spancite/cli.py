@@ -160,7 +160,10 @@ def eval_run(
     Path(output).write_text(json.dumps(result, sort_keys=True, indent=2) + "\n")
     if check and provider == "replay":
         offline_gate(result, json.loads(Path("evals/baseline.replay.json").read_text()))
-    typer.echo(f"{result['passed']}/{result['total']} passed; $0; synthetic software proof only")
+    typer.echo(
+        f"{result['passed']}/{result['total']} passed; ${result['cost_usd']:g}; "
+        "synthetic software proof only"
+    )
 
 
 @eval_app.command("record")
