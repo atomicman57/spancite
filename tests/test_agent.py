@@ -184,3 +184,68 @@ async def test_wall_clock_budget(tmp_path):
         lambda: next(times),
     )
     assert run.outcome == "wall_clock"
+
+
+@pytest.mark.asyncio
+async def test_parallel_duplicate_calls_are_cached_once(tmp_path, monkeypatch):
+    path = tmp_path / "cache.db"
+    initialize(path)
+    ingest(path, payload(), "traces")
+    tools = Tools(path)
+    actual = tools.call
+    count = 0
+
+    def counted(name, args):
+        nonlocal count
+        if name == "get_trace":
+            count += 1
+        return actual(name, args)
+
+    monkeypatch.setattr(tools, "call", counted)
+    calls = [
+        ToolCall(id=str(i), name="get_trace", arguments={"trace_id": "a" * 32}) for i in range(4)
+    ]
+    run = await investigate(
+        Incident(title="x", start=0, end=1000),
+        tools,
+        ScriptedProvider([CompletionResponse(calls=calls), submit(example_report())]),
+        Limits(),
+        lambda: 0.0,
+    )
+    assert run.report.status == "complete"
+    assert count == 1
+
+
+@pytest.mark.asyncio
+async def test_mixed_terminal_calls_do_not_execute_reads(tmp_path):
+    path = tmp_path / "mixed.db"
+    initialize(path)
+    reply = submit(example_report())
+    reply.calls.append(ToolCall(id="read", name="get_trace", arguments={"trace_id": "a" * 32}))
+    run = await investigate(
+        Incident(title="x", start=0, end=1000),
+        Tools(path),
+        ScriptedProvider([reply]),
+        Limits(),
+        lambda: 0.0,
+    )
+    assert run.outcome == "mixed_terminal_calls"
+    assert not run.ledger.items
+
+
+@pytest.mark.asyncio
+async def test_tool_call_limit_prevents_dispatch(tmp_path):
+    path = tmp_path / "limit.db"
+    initialize(path)
+    reply = CompletionResponse(
+        calls=[ToolCall(id=str(i), name="unknown", arguments={}) for i in range(5)]
+    )
+    run = await investigate(
+        Incident(title="x", start=0, end=1000),
+        Tools(path),
+        ScriptedProvider([reply]),
+        Limits(),
+        lambda: 0.0,
+    )
+    assert run.outcome == "tool_call_limit"
+    assert not any(s["kind"] == "tool" for s in run.steps)

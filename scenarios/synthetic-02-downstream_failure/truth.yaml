@@ -1,3 +1,4 @@
+difficulty: medium
 distractors:
 - deploy_regression
 id: synthetic-02-downstream_failure

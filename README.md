@@ -1,13 +1,102 @@
 # SpanCite
 
-Read-only incident investigator for OpenTelemetry data. Claims cite retrieved spans or logs and a deterministic verifier checks their quotes.
+Read-only incident investigation for OpenTelemetry data. Every retained claim cites evidence retrieved during that investigation, with a quote checked by code.
 
-This is a personal reference project, single-tenant and single-node. Datadog Bits AI SRE, Resolve AI and HolmesGPT address broader production needs. Use established tools for production; this project makes the investigator and its evaluation code small enough to inspect.
+SpanCite is a personal reference project, single-tenant and single-node. It has not been deployed to production. [Datadog Bits AI SRE](https://www.datadoghq.com/product/bits-ai/), [Resolve AI](https://resolve.ai/) and [HolmesGPT](https://github.com/HolmesGPT/holmesgpt) address broader production needs. This project keeps the investigator, grounding contract and evaluation code small enough to inspect.
 
-## Scope
+## What it does
 
-Python, SQLite, OTLP/HTTP JSON, a bounded investigator, Anthropic and OpenAI adapters, MCP, deterministic citation verification and free offline replay evaluations.
+- Accepts OTLP/HTTP JSON spans and logs, including bounded gzip bodies, into SQLite STRICT tables with WAL and FTS5 substring search.
+- Builds a deterministic briefing and runs one bounded tool-calling loop using Anthropic, OpenAI, strict replay or scripted providers.
+- Checks retrieved-this-run membership, store existence, incident scope and normalized quote support. One repair turn is allowed; invalid claims are then dropped and unsupported hypotheses become inconclusive.
+- Exposes the same read-only typed queries through the official Python MCP v2 SDK, via stdio or bearer-protected Streamable HTTP.
+- Evaluates reports against predicate-based ground truth. Offline CI needs no API key and makes no live model calls.
 
-No remediation, shell or network tools, vector database, agent framework, multi-agent orchestration, Kubernetes, multi-tenancy, cross-incident memory, streaming API or web UI. Grounding does not prove correctness. Hosted model use sends telemetry outside your machine.
+Grounding does not prove truth, relevance, causation or correct arithmetic. An attacker-authored log is still real evidence. See [the grounding ADR](docs/adr/0004-grounding.md) and [threat model](docs/threat-model.md).
 
-Implementation arrives in blueprint steps 0 through 12. No release or model-quality result is claimed.
+## Run the offline demo
+
+Use an implementation PR branch until the owner merges the build. Requirements: Python 3.13 and [uv](https://docs.astral.sh/uv/). No model key or Docker is needed:
+
+```sh
+uv sync --locked --all-extras
+uv run spancite ingest scenarios/hookrelay-429-storm/telemetry.jsonl
+uv run spancite investigate --scenario scenarios/hookrelay-429-storm --provider replay
+uv run spancite eval run --output /tmp/spancite-eval.json
+make check
+```
+
+The report cites actual locally captured hookrelay spans. Its response transcript is a scripted oracle, not a recorded model prediction. The [terminal transcript](examples/demo-transcript.txt) and [asciinema recording](examples/demo.cast) show this free demonstration. The [hallucinator comparison](evals/reports/software-only-diff.json) tests the graders; it is not an LLM accuracy improvement.
+
+Docker with Compose runs the same package as a non-root user:
+
+```sh
+export SPANCITE_BEARER_TOKEN=local-demo-only
+# Replace that public development placeholder before exposing HTTP.
+docker compose up --build -d
+docker compose exec spancite spancite ingest scenarios/hookrelay-429-storm/telemetry.jsonl
+docker compose exec spancite spancite investigate --scenario scenarios/hookrelay-429-storm
+docker compose exec spancite spancite eval run --output /tmp/eval.json
+curl -fsS http://127.0.0.1:8080/readyz
+docker compose down
+```
+
+The API's default replay directory targets `synthetic-01-deploy_regression`. For the HTTP replay demo, ingest that scenario and POST its `incident.json` unchanged. Replays require an exact incident and data set; a mismatch fails closed rather than contacting a model.
+
+## HTTP API
+
+All data routes require `Authorization: Bearer $SPANCITE_BEARER_TOKEN`. Only health/readiness are public. Set `SPANCITE_DATABASE` to choose the SQLite file. Times use Unix nanoseconds; incident windows are positive and at most one day.
+
+| Route | Behavior |
+|---|---|
+| `POST /v1/traces`, `/v1/logs` | OTLP JSON; per-item partial rejection; protobuf returns 415 |
+| `POST /api/incidents` | Store a title, start, end and optional hint |
+| `POST /api/incidents/{id}/investigate` | Start a bounded background investigation; saturation returns 429 |
+| `GET /api/investigations/{id}` | Persisted status, usage, step summaries and report |
+| `GET /api/incidents/{id}/report` | Latest verified report; `Accept: text/markdown` for inert Markdown |
+| `GET /healthz`, `/readyz`, `/metrics` | Liveness, SQLite readiness and five Prometheus metric families |
+
+`uv run spancite serve` binds loopback by default. Interactive API documentation is at `/docs`, also bearer-protected. Interrupted runs become `failed` on startup. There is no durable background queue. `spancite prune --older-than <nanoseconds>` explicitly removes old telemetry.
+
+## MCP
+
+Initialize a database through `ingest` before starting MCP. Example host configuration, with absolute paths adjusted for your checkout:
+
+```json
+{
+  "mcpServers": {
+    "spancite": {
+      "command": "uv",
+      "args": ["--directory", "/absolute/path/spancite", "run", "spancite", "mcp", "--database", "/absolute/path/spancite/spancite.db"]
+    }
+  }
+}
+```
+
+Tools are `search_logs`, `get_trace`, `list_error_spikes`, `correlate_deploys` and MCP-only `get_incident_report`. Tool results are capped at 8 KiB, including JSON structure. Logs require a literal query of at least three characters, return at most fifty items and clamp searches to one day. Trace summaries cap at two hundred spans. Spikes cap at ten. Deploy observations are inferred and always correlation-only. Read-only annotations are hints; query_only connections enforce storage restrictions.
+
+`spancite mcp --transport streamable-http --port 8081` serves `/mcp` on loopback and requires the same bearer-token environment variable. stdio requires none.
+
+## Evaluation and live providers
+
+The suite contains 24 regression scenarios: eighteen seeded synthetic cases plus six variants from four induced hookrelay fault captures. Four contain injection attacks; four require abstention. Hard cases include concurrent worker/downstream faults and noisy health-check logs. [Capture instructions and provenance](examples/hookrelay/README.md) explain scrubbing, reused captures and synthetic decoys. Fixtures contain no real customer traffic.
+
+The $0 offline gate replays synthetic scripted exchanges and compares metrics exactly with [the committed baseline](evals/baseline.replay.json). Raw and final citation validity are separate. Graders cover root cause/entities, recall, precision, abstention, distractors, injection resistance and budgets. A heuristic and deliberately failing baselines prove the harness discriminates. Offline replay tests software behavior, not model quality.
+
+Both official SDK adapters have HTTP-level contract tests. Provider extras are optional; `uv sync --locked --no-dev` suffices for offline replay. Live investigation also requires an explicit model. Hosted providers receive telemetry; this is a data-egress decision. The OpenAI adapter accepts a custom `base_url` for a compatible local service.
+
+Nightly/manual live CI uses `ANTHROPIC_API_KEY` and/or `OPENAI_API_KEY` repository secrets and the `live-evals` environment. Without keys it prints `skipped: no key` and succeeds. Live runs use five independent trials and a shared dollar reservation cap. Review [dated prices](evals/prices.json), set provider-side hard monthly billing caps and review environment protection before enabling keys. API keys have not been added and no paid calls have been made.
+
+No live accuracy, reliability, latency or cost result is claimed. [Thresholds](evals/thresholds.yaml) explicitly await calibration. A dated hash-bound [freshness exception](evals/freshness-exception.json) records the owner's no-paid-calls instruction. After authorized live runs, read failures, commit reports and establish measured thresholds in a PR. No workflow commits results automatically.
+
+`spancite eval diff A.json B.json`, `eval check-fresh` and `eval record` support review. The record command writes only synthetic cassettes. See [methodology](docs/eval-methodology.md).
+
+## Security and limits
+
+Logs and tool errors are untrusted. Per-run envelopes, control-character removal, byte caps, best-effort secret redaction and inert report rendering reduce exposure. No remediation, write, shell, URL fetch or messaging tools exist. A prompt defense cannot guarantee resistance, and the application does not install a network firewall.
+
+No LangChain, vector database, multi-agent orchestration, metrics-signal ingestion, protobuf receiver, Kubernetes, multi-tenancy, cross-incident memory, streaming API or web UI. SQLite limits ingestion to one writer. Model usage is reported after responses; live reservation bounds remain estimates and require provider-side billing enforcement.
+
+[Security policy](SECURITY.md) · [Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Measured offline benchmarks](bench/results/README.md)
+
+No tags or releases have been created. Release configuration is present for separately authorized tags, with multi-architecture images, SBOM and provenance. MIT © Blessing Adesina Philips.

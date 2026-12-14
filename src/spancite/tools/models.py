@@ -23,6 +23,8 @@ class Evidence(StrictModel):
 
 
 class Result(StrictModel):
+    report: dict[str, Any] | None = None
+    verification: dict[str, Any] | None = None
     items: list[Evidence] = Field(default_factory=list)
     total_matched: int = 0
     truncated: bool = False

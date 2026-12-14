@@ -137,6 +137,19 @@
           "title": "Items",
           "type": "array"
         },
+        "report": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Report"
+        },
         "total_matched": {
           "default": 0,
           "title": "Total Matched",
@@ -146,6 +159,19 @@
           "default": false,
           "title": "Truncated",
           "type": "boolean"
+        },
+        "verification": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Verification"
         }
       },
       "title": "Result",
@@ -272,6 +298,19 @@
           "title": "Items",
           "type": "array"
         },
+        "report": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Report"
+        },
         "total_matched": {
           "default": 0,
           "title": "Total Matched",
@@ -281,6 +320,19 @@
           "default": false,
           "title": "Truncated",
           "type": "boolean"
+        },
+        "verification": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Verification"
         }
       },
       "title": "Result",
@@ -406,6 +458,19 @@
           "title": "Items",
           "type": "array"
         },
+        "report": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Report"
+        },
         "total_matched": {
           "default": 0,
           "title": "Total Matched",
@@ -415,6 +480,19 @@
           "default": false,
           "title": "Truncated",
           "type": "boolean"
+        },
+        "verification": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Verification"
         }
       },
       "title": "Result",
@@ -578,6 +656,19 @@
           "title": "Items",
           "type": "array"
         },
+        "report": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Report"
+        },
         "total_matched": {
           "default": 0,
           "title": "Total Matched",
@@ -587,6 +678,19 @@
           "default": false,
           "title": "Truncated",
           "type": "boolean"
+        },
+        "verification": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Verification"
         }
       },
       "title": "Result",
@@ -764,6 +868,19 @@
           "title": "Items",
           "type": "array"
         },
+        "report": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Report"
+        },
         "total_matched": {
           "default": 0,
           "title": "Total Matched",
@@ -773,6 +890,19 @@
           "default": false,
           "title": "Truncated",
           "type": "boolean"
+        },
+        "verification": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Verification"
         }
       },
       "title": "Result",

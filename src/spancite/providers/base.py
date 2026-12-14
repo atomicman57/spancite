@@ -23,6 +23,7 @@ class Message(StrictModel):
     content: str = ""
     calls: list[ToolCall] = Field(default_factory=list)
     call_id: str = ""
+    provider_state: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class CompletionRequest(StrictModel):
@@ -36,6 +37,7 @@ StopReason = Literal["end_turn", "tool_use", "max_tokens", "refusal", "error"]
 
 
 class CompletionResponse(StrictModel):
+    provider_state: list[dict[str, Any]] = Field(default_factory=list)
     calls: list[ToolCall] = Field(default_factory=list)
     text: str = ""
     usage: Usage = Field(default_factory=Usage)

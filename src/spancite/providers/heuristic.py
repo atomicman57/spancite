@@ -19,6 +19,25 @@ def heuristic(items: list[Evidence]) -> Report:
             )
         ]
     )
+    exemplar = next(
+        (
+            x
+            for x in items
+            if x.kind == "span"
+            and item
+            and x.service == item.service
+            and x.attrs.get("status_code") == 2
+        ),
+        None,
+    )
+    if exemplar:
+        claims.append(
+            Claim(
+                text="Error span observed",
+                quote=exemplar.text,
+                evidence=[EvidenceRef(kind="span", id=exemplar.id)],
+            )
+        )
     return Report(
         summary="Heuristic baseline",
         impact="Unknown",
@@ -26,6 +45,7 @@ def heuristic(items: list[Evidence]) -> Report:
         hypotheses=[
             Hypothesis(
                 id="heuristic",
+                entities=[item.service] if item else [],
                 category=category if item else Category.unknown,
                 statement="Nearest deploy or largest spike",
                 verdict="supported" if item else "inconclusive",

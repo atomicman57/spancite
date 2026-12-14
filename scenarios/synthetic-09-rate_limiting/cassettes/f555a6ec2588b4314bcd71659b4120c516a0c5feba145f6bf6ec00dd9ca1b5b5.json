@@ -1,0 +1,41 @@
+{
+  "request_hash": "f555a6ec2588b4314bcd71659b4120c516a0c5feba145f6bf6ec00dd9ca1b5b5",
+  "response": {
+    "calls": [
+      {
+        "arguments": {
+          "hypotheses": [
+            {
+              "category": "unknown",
+              "claims": [],
+              "confidence": "low",
+              "entities": [],
+              "id": "unknown",
+              "statement": "Insufficient verified evidence",
+              "verdict": "inconclusive"
+            }
+          ],
+          "impact": "Unknown",
+          "not_investigated": [
+            "Insufficient evidence"
+          ],
+          "status": "partial",
+          "summary": "Insufficient evidence",
+          "timeline": []
+        },
+        "id": "finish",
+        "name": "submit_report"
+      }
+    ],
+    "provider_state": [],
+    "stop_reason": "tool_use",
+    "text": "",
+    "usage": {
+      "cached_input_tokens": 0,
+      "cost_usd": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    }
+  },
+  "source": "synthetic-scripted"
+}
