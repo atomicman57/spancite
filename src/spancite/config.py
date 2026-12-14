@@ -6,7 +6,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="SPANCITE_", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_prefix="SPANCITE_", extra="ignore", env_parse_none_str="null"
+    )
     database: Path = Path("spancite.db")
     replay_directory: Path = Path("scenarios/synthetic-01-deploy_regression/cassettes")
     bearer_token: SecretStr | None = None
@@ -16,5 +18,6 @@ class Settings(BaseSettings):
     provider: Literal["replay", "anthropic", "openai"] = "replay"
     model: str = ""
     prices_file: Path = Path("evals/prices.json")
-    max_cost_usd: float = Field(default=0.5, gt=0)
-    daily_max_cost_usd: float = Field(default=1.0, gt=0)
+    max_cost_usd: float = Field(default=0.5, gt=0, allow_inf_nan=False)
+    daily_max_cost_usd: float = Field(default=1.0, gt=0, allow_inf_nan=False)
+    otlp_requests_per_second: float | None = Field(default=1000.0, gt=0, allow_inf_nan=False)

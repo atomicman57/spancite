@@ -63,6 +63,12 @@ async def investigate(
         return tools.resolve(ref)
 
     def finish(report: Report) -> Investigation:
+        if briefing.error or briefing.truncated:
+            report.not_investigated = report.not_investigated[:19] + [
+                "partial_briefing: " + (briefing.error or briefing.hint or "truncated")
+            ]
+            if report.status == "complete":
+                report.status = "partial"
         return Investigation(report, ledger, budget.usage, raw, tuple(steps), outcome)
 
     locks: dict[str, asyncio.Lock] = {}
@@ -120,7 +126,10 @@ async def investigate(
                     chat_span.set_attribute("gen_ai.operation.name", "chat")
                     if isinstance(provider, PricedProvider):
                         reply = await provider.complete(
-                            request, max_cost_usd=limits.max_cost_usd - budget.usage.cost_usd
+                            request,
+                            max_cost_usd=limits.max_cost_usd - budget.usage.cost_usd,
+                            remaining_seconds=limits.wall_clock_seconds
+                            - (clock() - budget.started),
                         )
                     else:
                         reply = await provider.complete(request)

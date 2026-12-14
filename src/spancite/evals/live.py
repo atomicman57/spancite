@@ -1,4 +1,5 @@
 import json
+import math
 import os
 import tempfile
 import time
@@ -45,11 +46,11 @@ def live_gate(report: dict[str, Any], thresholds: dict[str, Any]) -> str:
 
 
 async def run_live(root: Path, output: Path, *, k: int = 5, max_usd: float = 1.0) -> int:
+    if k < 1 or not math.isfinite(max_usd) or max_usd <= 0:
+        raise ValueError("k and max-usd must be finite and positive")
     if not available():
         print("skipped: no key (ANTHROPIC_API_KEY or OPENAI_API_KEY)")
         return 0
-    if k < 1 or max_usd <= 0:
-        raise ValueError("k and max-usd must be positive")
     output.mkdir(parents=True, exist_ok=True)
     spend = SpendBudget(max_usd)
     any_failure = False
