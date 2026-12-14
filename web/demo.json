@@ -1,0 +1,66 @@
+{
+  "incident": {
+    "end_ns": 1797229718802284672,
+    "end_utc": "2026-12-14T06:28:38.802284672Z",
+    "start_ns": 1797229717798023546,
+    "start_utc": "2026-12-14T06:28:37.798023546Z",
+    "title": "hookrelay-429-storm"
+  },
+  "mode": "offline-demo",
+  "note": "Offline replay of the bundled hookrelay-429-storm sample. The transcript is a scripted oracle, not a recorded model prediction. No model key is used and this service does not call a paid API or fetch URLs. This is a hosted demo, not a production deployment.",
+  "provider": "replay",
+  "report": {
+    "hypotheses": [
+      {
+        "category": "rate_limiting",
+        "claims": [
+          {
+            "evidence": [
+              {
+                "id": "08ac440fd7aa4e5411e6366620b4544c/dfb1c2a5e05bb0dc",
+                "kind": "span"
+              }
+            ],
+            "quote": "POST  {\"critical_path_estimate\": true, \"duration_ns\": 141166, \"error.type\": \"429\", \"http.response.status_code\": 429, \"parent_span_id\": \"\", \"status_code\": 2}",
+            "text": "Observed fault evidence"
+          },
+          {
+            "evidence": [
+              {
+                "id": "16067ff18a0229c4a793662935facc45/d458c8764dc403bb",
+                "kind": "span"
+              }
+            ],
+            "quote": "POST  {\"critical_path_estimate\": true, \"duration_ns\": 234875, \"error.type\": \"429\", \"http.response.status_code\": 429, \"parent_span_id\": \"\", \"status_code\": 2}",
+            "text": "Observed fault evidence"
+          },
+          {
+            "evidence": [
+              {
+                "id": "5fc051c60b7324dc17000b6acb3f3c71/af602b39da069e19",
+                "kind": "span"
+              }
+            ],
+            "quote": "POST  {\"critical_path_estimate\": true, \"duration_ns\": 910292, \"error.type\": \"429\", \"http.response.status_code\": 429, \"parent_span_id\": \"\", \"status_code\": 2}",
+            "text": "Observed fault evidence"
+          }
+        ],
+        "confidence": "high",
+        "entities": [
+          "hookrelay"
+        ],
+        "id": "cause",
+        "statement": "Induced fixture fault",
+        "verdict": "supported"
+      }
+    ],
+    "impact": "delivery delay",
+    "not_investigated": [],
+    "status": "complete",
+    "summary": "Fixture oracle, not a model prediction",
+    "timeline": []
+  },
+  "repository": "https://github.com/atomicman57/spancite",
+  "scenario_id": "hookrelay-429-storm",
+  "transcript": "scripted-oracle"
+}

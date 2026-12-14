@@ -1,0 +1,30 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { clientLimiter, clientAddress } from "./request-guard.mjs";
+
+test("idle and LRU eviction admits new clients within bounded capacity", () => {
+  let now = 0;
+  const allow = clientLimiter({ capacity: 1, rate: 0, maxClients: 2, clock: () => now });
+  assert.equal(allow("a"), true);
+  assert.equal(allow("b"), true);
+  assert.equal(allow("a"), false);
+  assert.equal(allow("c"), true);
+  assert.equal(allow("a"), false); // a was recently touched; b was evicted
+  assert.equal(allow("b"), true);
+  now = 301;
+  assert.equal(allow("a"), true);
+});
+test("bucket refills and ignores forwarded addresses unless explicitly trusted", () => {
+  let now = 0;
+  const allow = clientLimiter({ capacity: 1, rate: 1, clock: () => now });
+  assert.equal(allow("a"), true);
+  assert.equal(allow("a"), false);
+  now = 1;
+  assert.equal(allow("a"), true);
+  const req = { headers: { "x-forwarded-for": "198.51.100.1, 192.0.2.1" }, socket: { remoteAddress: "127.0.0.1" } };
+  assert.equal(clientAddress(req), "127.0.0.1");
+  assert.equal(clientAddress(req, true), "198.51.100.1");
+  req.headers["x-forwarded-for"] = "invalid";
+  assert.equal(clientAddress(req, true), "127.0.0.1");
+  assert.equal(clientAddress({ headers: {}, socket: {} }), "unknown");
+});

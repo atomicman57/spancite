@@ -26,6 +26,8 @@ jobs:
       - run: uv python install ${{ matrix.python }}
       - run: uv sync --locked --python ${{ matrix.python }} --all-extras
       - run: make check
+      - name: Offline demo Node guard and HEAD tests
+        run: node --test web/*.test.mjs && node web/build.mjs
       - run: uv run pip-audit
       - name: Verifier guard and grader branch coverage
         run: uv run pytest -q --cov=spancite.agent.verify --cov=spancite.agent.guard --cov=spancite.evals.graders --cov-branch --cov-fail-under=100
