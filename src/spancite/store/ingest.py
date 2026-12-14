@@ -1,0 +1,106 @@
+import hashlib
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+from pydantic import ValidationError
+
+from spancite.otlp.models import Log, Span
+from spancite.store.db import connection
+
+
+def redact(text: str) -> str:
+    text = re.sub(r"(?i)(bearer\s+)[\w.\-]+", r"\1[REDACTED]", text)
+    text = re.sub(r"(?i)(password\s*=\s*)[^\s,;]+", r"\1[REDACTED]", text)
+    return re.sub(r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b", "[REDACTED]", text)
+
+
+def attributes(items: list[dict[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for item in items[:128]:
+        value = item.get("value", {})
+        if isinstance(value, dict):
+            for key in ("stringValue", "intValue", "doubleValue", "boolValue"):
+                if key in value:
+                    result[str(item.get("key", ""))[:200]] = value[key]
+                    break
+    return result
+
+
+def stable_id(prefix: str, values: Any) -> str:
+    return prefix + hashlib.sha256(json.dumps(values, sort_keys=True).encode()).hexdigest()[:16]
+
+
+def ingest(path: Path, payload: dict[str, Any], signal: str) -> dict[str, Any]:
+    if signal not in ("traces", "logs"):
+        raise ValueError("unknown signal")
+    rejected = 0
+    resources = payload.get("resourceSpans" if signal == "traces" else "resourceLogs", [])
+    if not isinstance(resources, list):
+        raise ValueError("resource collection must be a list")
+    with connection(path) as db:
+        for resource in resources:
+            attrs = attributes(resource.get("resource", {}).get("attributes", []))
+            service = redact(str(attrs.get("service.name", "unknown")))[:200]
+            version = redact(str(attrs.get("service.version", "")))[:200]
+            scopes = resource.get("scopeSpans" if signal == "traces" else "scopeLogs", [])
+            for scope in scopes:
+                for raw in scope.get("spans" if signal == "traces" else "logRecords", []):
+                    try:
+                        if signal == "traces":
+                            span = Span.model_validate(raw)
+                            db.execute(
+                                "INSERT OR IGNORE INTO spans VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                                (
+                                    span.traceId.lower(),
+                                    span.spanId.lower(),
+                                    span.parentSpanId.lower(),
+                                    service,
+                                    version,
+                                    redact(span.name)[:2000],
+                                    span.kind,
+                                    span.startTimeUnixNano,
+                                    span.endTimeUnixNano,
+                                    span.status.get("code", 0),
+                                    redact(str(span.status.get("message", "")))[:2000],
+                                    redact(json.dumps(attributes(span.attributes))),
+                                    redact(json.dumps(span.events))[:8192],
+                                ),
+                            )
+                            if version:
+                                db.execute(
+                                    "INSERT INTO deploys VALUES (?,?,?,?,?) ON CONFLICT(deploy_id) "
+                                    "DO UPDATE SET first_seen_ns="
+                                    "min(first_seen_ns,excluded.first_seen_ns)",
+                                    (
+                                        stable_id("dp_", [service, version]),
+                                        service,
+                                        version,
+                                        span.startTimeUnixNano,
+                                        "inferred_from_resource_version",
+                                    ),
+                                )
+                        else:
+                            log = Log.model_validate(raw)
+                            body = redact(str(log.body.get("stringValue", "")))[:8192]
+                            trace, sid = log.traceId.lower(), log.spanId.lower()
+                            db.execute(
+                                "INSERT OR IGNORE INTO logs VALUES (?,?,?,?,?,?,?,?)",
+                                (
+                                    stable_id("lg_", [service, log.timeUnixNano, trace, sid, body]),
+                                    log.timeUnixNano,
+                                    log.severityNumber,
+                                    service,
+                                    body,
+                                    trace,
+                                    sid,
+                                    redact(json.dumps(attributes(log.attributes))),
+                                ),
+                            )
+                    except (ValidationError, TypeError, ValueError):
+                        rejected += 1
+    key = "rejectedSpans" if signal == "traces" else "rejectedLogRecords"
+    return {
+        "partialSuccess": {key: str(rejected), "errorMessage": "invalid items" if rejected else ""}
+    }
