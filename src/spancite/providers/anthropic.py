@@ -17,7 +17,7 @@ class AnthropicProvider:
         if client is None:
             from anthropic import AsyncAnthropic
 
-            client = AsyncAnthropic()
+            client = AsyncAnthropic(max_retries=0)
         self.client = client
         self.model = model
         self.temperature = temperature

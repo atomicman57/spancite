@@ -9,37 +9,33 @@ concurrency:
   group: live-evals
   cancel-in-progress: false
 jobs:
-  preflight:
+  evaluate:
+    environment: live-evals
     runs-on: ubuntu-latest
-    outputs:
-      enabled: ${{ steps.keys.outputs.enabled }}
+    timeout-minutes: 60
     steps:
-      - id: keys
+      - name: Check environment-scoped keys
+        id: keys
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
           if [ -z "$ANTHROPIC_API_KEY" ] && [ -z "$OPENAI_API_KEY" ]; then
-            echo 'skipped: no key (ANTHROPIC_API_KEY or OPENAI_API_KEY)' | tee -a "$GITHUB_STEP_SUMMARY"
+            echo 'skipped: no key' >> "$GITHUB_STEP_SUMMARY"
             echo 'enabled=false' >> "$GITHUB_OUTPUT"
           else
             echo 'enabled=true' >> "$GITHUB_OUTPUT"
           fi
-  evaluate:
-    needs: preflight
-    if: needs.preflight.outputs.enabled == 'true'
-    environment: live-evals
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: pipx install uv==0.13.15
-      - run: uv sync --locked --all-extras
+      - if: steps.keys.outputs.enabled == 'true'
+        run: uv sync --locked --all-extras
       - name: Five isolated trials with a shared dollar cap
+        if: steps.keys.outputs.enabled == 'true'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-        run: uv run --all-extras python tools/live_eval.py --k 5 --max-usd 1.00
+        run: uv run --all-extras python tools/live_eval.py --k 5 --max-usd 100.00
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:

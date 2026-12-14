@@ -1,7 +1,6 @@
-import json
-
 from spancite.agent.report import Incident
 from spancite.store.db import connection
+from spancite.store.json_data import InvalidStoredData, load_attributes
 from spancite.tools.models import Evidence, Result
 from spancite.tools.registry import Tools, cap
 
@@ -15,6 +14,10 @@ def briefing(incident: Incident, tools: Tools) -> Result:
             "ORDER BY severity DESC,ts_ns,log_id LIMIT 20",
             (incident.start, incident.end),
         ).fetchall()
+    try:
+        attrs = [load_attributes(row["attrs"]) for row in rows]
+    except InvalidStoredData:
+        return Result(error="invalid_stored_data")
     logs = [
         Evidence(
             kind="log",
@@ -23,9 +26,9 @@ def briefing(incident: Incident, tools: Tools) -> Result:
             ts_ns=row["ts_ns"],
             service=row["service"],
             origin="free_text",
-            attrs=json.loads(row["attrs"]),
+            attrs=values,
         )
-        for row in rows
+        for row, values in zip(rows, attrs, strict=True)
     ]
     items = [*spikes.items, *logs, *deploys.items]
     return cap(Result(items=items, total_matched=len(items)))

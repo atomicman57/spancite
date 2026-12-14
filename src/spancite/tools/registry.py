@@ -7,6 +7,7 @@ from pydantic import BaseModel, ValidationError
 from spancite.agent.guard import sanitize
 from spancite.store.db import connection
 from spancite.store.ingest import stable_id
+from spancite.store.json_data import InvalidStoredData, load_attributes
 from spancite.tools.critical_path import critical_path
 from spancite.tools.models import (
     Deploys,
@@ -84,6 +85,8 @@ class Tools:
             else:
                 result = Result(error="report is MCP-only")
             return cap(result)
+        except InvalidStoredData:
+            return Result(error="invalid_stored_data")
         except (ValidationError, ValueError):
             return Result(error="invalid_arguments")
 
@@ -128,7 +131,7 @@ class Tools:
                     ts_ns=r["ts_ns"],
                     service=r["service"],
                     origin="free_text",
-                    attrs=json.loads(r["attrs"]),
+                    attrs=load_attributes(r["attrs"]),
                 )
                 for r in rows[: args.limit]
             ],
@@ -148,7 +151,7 @@ class Tools:
         for row in rows[:200]:
             attrs = {
                 k: v
-                for k, v in json.loads(row["attrs"]).items()
+                for k, v in load_attributes(row["attrs"]).items()
                 if k in ("delivery_id", "attempt")
                 or k.startswith(("http.", "db.", "error.", "retry.", "attempt.", "status."))
             }
@@ -286,9 +289,11 @@ class Tools:
         kind, _, ident = ref.partition(":")
         if kind == "span":
             trace, _, _sid = ident.partition("/")
-            return next(
-                (x for x in self.get_trace(GetTrace(trace_id=trace)).items if x.id == ident), None
-            )
+            try:
+                result = self.get_trace(GetTrace(trace_id=trace))
+            except InvalidStoredData:
+                return None
+            return next((x for x in result.items if x.id == ident), None)
         with connection(self.path, readonly=True) as db:
             if kind == "trace":
                 row = db.execute(

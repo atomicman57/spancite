@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -12,4 +13,7 @@ class Settings(BaseSettings):
     max_body_bytes: int = Field(default=4 * 1024 * 1024, gt=0)
     max_concurrency: int = Field(default=2, ge=1, le=16)
     otlp_endpoint: str | None = None
-    log_payloads: bool = False
+    provider: Literal["replay", "anthropic", "openai"] = "replay"
+    model: str = ""
+    prices_file: Path = Path("evals/prices.json")
+    max_cost_usd: float = Field(default=0.5, gt=0)

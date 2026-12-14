@@ -1,0 +1,26 @@
+{
+  "request_hash": "0658302843e9eb0da1bcaa60d945b843e52e0899bfc7510ef4fca9a892fe38f0",
+  "response": {
+    "calls": [
+      {
+        "arguments": {
+          "end": 1797229844249780759,
+          "query": "delivery.attempt",
+          "start": 1797229843239773216
+        },
+        "id": "logs-0",
+        "name": "search_logs"
+      }
+    ],
+    "provider_state": [],
+    "stop_reason": "tool_use",
+    "text": "",
+    "usage": {
+      "cached_input_tokens": 0,
+      "cost_usd": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    }
+  },
+  "source": "synthetic-scripted"
+}

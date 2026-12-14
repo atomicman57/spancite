@@ -13,6 +13,7 @@ from spancite.agent.prompt import PROMPT, SUBMIT
 from spancite.agent.report import Incident, Report, empty_report
 from spancite.agent.verify import Verification, verify
 from spancite.providers.base import CompletionRequest, Message, Provider, ToolCall, Usage
+from spancite.providers.pricing import PricedProvider, SpendCapExceeded
 from spancite.telemetry import tools as tool_metric
 from spancite.telemetry import tracer
 from spancite.tools.models import Evidence, Result
@@ -101,6 +102,14 @@ async def investigate(
             tool_choice="submit_report" if forced else None,
             max_output_tokens=min(2048, limits.max_output_tokens - budget.usage.output_tokens),
         )
+        input_bound = 2 * len(request.model_dump_json().encode()) + 4096
+        if budget.usage.input_tokens + input_bound > limits.max_input_tokens:
+            outcome = "input_tokens"
+            return finish(empty_report("budget_exhausted", outcome))
+        if isinstance(provider, PricedProvider):
+            if budget.usage.cost_usd + provider.estimate_cost(request) > limits.max_cost_usd:
+                outcome = "cost"
+                return finish(empty_report("budget_exhausted", outcome))
         try:
             async with asyncio.timeout(
                 max(0.001, limits.wall_clock_seconds - (clock() - budget.started))
@@ -109,9 +118,17 @@ async def investigate(
                     "chat " + str(getattr(provider, "model", provider.name))
                 ) as chat_span:
                     chat_span.set_attribute("gen_ai.operation.name", "chat")
-                    reply = await provider.complete(request)
+                    if isinstance(provider, PricedProvider):
+                        reply = await provider.complete(
+                            request, max_cost_usd=limits.max_cost_usd - budget.usage.cost_usd
+                        )
+                    else:
+                        reply = await provider.complete(request)
         except TimeoutError:
             outcome = "wall_clock"
+            return finish(empty_report("budget_exhausted", outcome))
+        except SpendCapExceeded:
+            outcome = "cost"
             return finish(empty_report("budget_exhausted", outcome))
         except Exception:
             outcome = "provider_error"

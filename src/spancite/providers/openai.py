@@ -25,7 +25,7 @@ class OpenAIProvider:
         if client is None:
             from openai import AsyncOpenAI
 
-            client = AsyncOpenAI(base_url=base_url)
+            client = AsyncOpenAI(base_url=base_url, max_retries=0)
         self.client = client
         self.model = model
         self.temperature = temperature

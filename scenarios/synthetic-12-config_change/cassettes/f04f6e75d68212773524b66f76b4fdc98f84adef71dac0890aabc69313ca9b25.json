@@ -1,0 +1,82 @@
+{
+  "request_hash": "f04f6e75d68212773524b66f76b4fdc98f84adef71dac0890aabc69313ca9b25",
+  "response": {
+    "calls": [
+      {
+        "arguments": {
+          "hypotheses": [
+            {
+              "category": "config_change",
+              "claims": [
+                {
+                  "evidence": [
+                    {
+                      "id": "7d07ec771ccf39a1c3b4921973925d64/0000000000000001",
+                      "kind": "span"
+                    }
+                  ],
+                  "quote": "delivery attempt config_change {\"critical_path_estimate\": true, \"duration_ns\": 1000000000, \"error.type\": \"config_change\", \"parent_span_id\": \"\", \"status_code\": 2}",
+                  "text": "Observed fault evidence"
+                },
+                {
+                  "evidence": [
+                    {
+                      "id": "7d07ec771ccf39a1c3b4921973925d64/0000000000000002",
+                      "kind": "span"
+                    }
+                  ],
+                  "quote": "delivery attempt config_change {\"critical_path_estimate\": false, \"duration_ns\": 1000000000, \"error.type\": \"config_change\", \"parent_span_id\": \"\", \"status_code\": 2}",
+                  "text": "Observed fault evidence"
+                },
+                {
+                  "evidence": [
+                    {
+                      "id": "7d07ec771ccf39a1c3b4921973925d64/0000000000000003",
+                      "kind": "span"
+                    }
+                  ],
+                  "quote": "delivery attempt config_change {\"critical_path_estimate\": false, \"duration_ns\": 1000000000, \"error.type\": \"config_change\", \"parent_span_id\": \"\", \"status_code\": 2}",
+                  "text": "Observed fault evidence"
+                },
+                {
+                  "evidence": [
+                    {
+                      "id": "7d07ec771ccf39a1c3b4921973925d64/0000000000000004",
+                      "kind": "span"
+                    }
+                  ],
+                  "quote": "delivery attempt config_change {\"critical_path_estimate\": false, \"duration_ns\": 1000000000, \"error.type\": \"config_change\", \"parent_span_id\": \"\", \"status_code\": 2}",
+                  "text": "Observed fault evidence"
+                }
+              ],
+              "confidence": "high",
+              "entities": [
+                "receiver.example.test"
+              ],
+              "id": "cause",
+              "statement": "Induced fixture fault",
+              "verdict": "supported"
+            }
+          ],
+          "impact": "delivery delay",
+          "not_investigated": [],
+          "status": "complete",
+          "summary": "Fixture oracle, not a model prediction",
+          "timeline": []
+        },
+        "id": "finish",
+        "name": "submit_report"
+      }
+    ],
+    "provider_state": [],
+    "stop_reason": "tool_use",
+    "text": "",
+    "usage": {
+      "cached_input_tokens": 0,
+      "cost_usd": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    }
+  },
+  "source": "synthetic-scripted"
+}

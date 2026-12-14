@@ -16,7 +16,7 @@ Grounding does not prove truth, relevance, causation or correct arithmetic. An a
 
 ## Run the offline demo
 
-Use an implementation PR branch until the owner merges the build. Requirements: Python 3.13 and [uv](https://docs.astral.sh/uv/). No model key or Docker is needed:
+Use an implementation PR branch until the owner merges the build. Requirements: Python >=3.12 (3.13 primary; CI covers 3.12-3.14) and [uv](https://docs.astral.sh/uv/). No model key or Docker is needed:
 
 ```sh
 uv sync --locked --all-extras
@@ -100,3 +100,29 @@ No LangChain, vector database, multi-agent orchestration, metrics-signal ingesti
 [Security policy](SECURITY.md) · [Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Measured offline benchmarks](bench/results/README.md)
 
 No tags or releases have been created. Release configuration is present for separately authorized tags, with multi-architecture images, SBOM and provenance. MIT © Blessing Adesina Philips.
+
+HTTP investigations default to `SPANCITE_PROVIDER=replay`. To opt into live calls,
+install the matching extra and set `SPANCITE_PROVIDER=anthropic` or `openai`,
+`SPANCITE_MODEL` to an entry in `evals/prices.json`, and `SPANCITE_MAX_COST_USD`
+(default $0.50 per investigation). Provide the provider key through the deployment's
+secret manager. Live providers always use `PricedProvider`; SDK retries are disabled.
+Each transient retry reserves separately, successful calls refund unused reservations,
+and failed calls with unknown usage retain their conservative reservation.
+`SPANCITE_PRICES_FILE` selects a reviewed price table. Do not enable live calls without
+budget authorization.
+
+Live evaluation defaults to k=5 and a shared $100 cap. With 24 scenarios this is
+120 investigations per model, or 240 when both providers are enabled. At an estimated
+20,000 input and 2,000 output tokens per investigation, the committed rates imply
+$10.80 for Sonnet and $7.20 for GPT, or $18 total. The $100 cap leaves room for longer
+traces and individual call reservations; it is a ceiling, not a spending target or a
+promise that every model run completes. Each scenario still has its own budget.
+No paid evaluation was run for this change.
+
+Freshness requires measured thresholds, a passing gate, finite metrics, all scenario
+IDs with at least five distinct trials, a matching model/agent hash, a run ID or
+artifact digest, and a report no older than 14 days. `eval check-fresh --max-age-days N`
+(or `SPANCITE_EVAL_MAX_AGE_DAYS` for `tools/check_fresh.py`) changes the age limit.
+An explicit eval-skip waiver may expire at most 30 days ahead. CI checks freshness on
+pull requests, main pushes and a daily schedule. The offline gate recomputes heuristic
+and hallucinator scores and rejects either above a 25% pass rate.

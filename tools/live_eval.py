@@ -6,7 +6,7 @@ from spancite.evals.live import run_live
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--k", type=int, default=5)
-parser.add_argument("--max-usd", type=float, default=1.0)
+parser.add_argument("--max-usd", type=float, default=100.0)
 parser.add_argument("--output", type=Path, default=Path("evals/live-output"))
 args = parser.parse_args()
 raise SystemExit(

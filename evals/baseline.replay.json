@@ -4,7 +4,7 @@
   "mode": "replay",
   "model_quality_measured": false,
   "passed": 24,
-  "prompt_hash": "aa5d5dcc4fab6e2f67e6683027361bbbb601827d1637a4afcad88db18fd0b621",
+  "prompt_hash": "ecf395ce2fce64a67af8418e0be6665306e15760ea5c66973f2173df8f665127",
   "scenarios": {
     "hookrelay-429-storm": {
       "abstains_correctly": false,

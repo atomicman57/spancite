@@ -11,7 +11,7 @@ def sanitize(text: str, limit: int = 2000) -> str:
 
 def envelope(text: str, boundary: str, source: str = "telemetry") -> str:
     # Encode angle brackets so even a known boundary cannot create markup.
-    content = html.escape(sanitize(text, 8192))
+    content = html.escape(sanitize(text, 8192), quote=False)
     return (
         f'<untrusted_data boundary="{boundary}" source="{source}">'
         f'{content}</untrusted_data boundary="{boundary}">'
