@@ -1,0 +1,11 @@
+.git
+.venv
+.capture
+__pycache__
+*.db*
+.env
+.coverage*
+.pytest_cache
+.mypy_cache
+.ruff_cache
+bench

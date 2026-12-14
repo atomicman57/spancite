@@ -13,7 +13,7 @@ from starlette.applications import Starlette
 from spancite.http_security import BearerMiddleware, RateLimiter
 from spancite.store.db import connection
 from spancite.tools.models import IncidentReport, Result
-from spancite.tools.registry import INPUTS, Tools
+from spancite.tools.registry import INPUTS, Tools, cap
 
 
 class SpanCiteMCP(MCPServer[None]):
@@ -37,12 +37,16 @@ def create_server(path: Path, clock: Callable[[], float] = time.monotonic) -> Sp
                 args = IncidentReport.model_validate(kwargs)
                 with connection(path, readonly=True) as db:
                     row = db.execute(
-                        "SELECT report FROM investigations WHERE incident_id=? "
+                        "SELECT report,verification FROM investigations WHERE incident_id=? "
                         "AND report IS NOT NULL ORDER BY finished_ns DESC LIMIT 1",
                         (args.incident_id,),
                     ).fetchone()
                 # Report text remains inert data, never retrieved as agent evidence.
-                return Result(hint=json.dumps(json.loads(row[0]))[:7000] if row else "not_found")
+                return (
+                    cap(Result(report=json.loads(row[0]), verification=json.loads(row[1] or "{}")))
+                    if row
+                    else Result(error="not_found")
+                )
             return tools.call(name, kwargs)
 
         parameters = []

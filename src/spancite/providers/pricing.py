@@ -42,7 +42,7 @@ class PricedProvider:
         upper = (
             input_bound * self.prices["input"] + request.max_output_tokens * self.prices["output"]
         ) / 1_000_000
-        self.budget.reserve(upper)
+        self.budget.reserve(upper * 3)
         response = await self.provider.complete(request)
         cost = (
             response.usage.input_tokens * self.prices["input"]

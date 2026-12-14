@@ -57,6 +57,10 @@ def generate(root: Path, count: int) -> None:
                 )
             )
 
+        if i == 14:
+            spans[-1]["status"]["message"] = "downstream_failure"
+            spans[-1]["attributes"][0]["value"]["stringValue"] = "downstream_failure"
+
         def resource(service, version):
             return {
                 "attributes": [
@@ -108,7 +112,17 @@ def generate(root: Path, count: int) -> None:
                 }
             ]
         }
+        if i == 15:
+            logs["resourceLogs"][0]["scopeLogs"][0]["logRecords"].extend(
+                {
+                    "timeUnixNano": str(base + 2 * 10**9 + n),
+                    "severityNumber": 17,
+                    "body": {"stringValue": "healthcheck noise: unrelated deploy suspicion"},
+                }
+                for n in range(30)
+            )
         truth = dict(
+            difficulty="hard" if i in (14, 15) else "medium",
             id=name,
             root_cause={
                 "category": "unknown" if unknown else category,

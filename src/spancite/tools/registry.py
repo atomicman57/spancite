@@ -7,6 +7,7 @@ from pydantic import BaseModel, ValidationError
 from spancite.agent.guard import sanitize
 from spancite.store.db import connection
 from spancite.store.ingest import stable_id
+from spancite.tools.critical_path import critical_path
 from spancite.tools.models import (
     Deploys,
     Evidence,
@@ -58,6 +59,8 @@ def cap(result: Result, maximum: int = 8192) -> Result:
         result.items.pop()
         result.truncated = True
         result.hint = "Narrow the query."
+    if len(result.model_dump_json().encode()) > maximum:
+        return Result(error="result_too_large", truncated=True, hint="Use the HTTP report API.")
     return result
 
 
@@ -101,21 +104,21 @@ class Tools:
             "AND (? IS NULL OR service=?) AND (? IS NULL OR trace_id=?) "
             "ORDER BY ts_ns,log_id LIMIT ?"
         )
+        params = (
+            phrase,
+            start,
+            end,
+            args.min_severity,
+            args.service,
+            args.service,
+            args.trace_id,
+            args.trace_id,
+        )
         with connection(self.path, readonly=True) as db:
-            rows = db.execute(
-                sql,
-                (
-                    phrase,
-                    start,
-                    end,
-                    args.min_severity,
-                    args.service,
-                    args.service,
-                    args.trace_id,
-                    args.trace_id,
-                    args.limit + 1,
-                ),
-            ).fetchall()
+            rows = db.execute(sql, (*params, args.limit + 1)).fetchall()
+            count_sql = sql.split("ORDER BY", 1)[0].replace("SELECT l.*", "SELECT count(*)")
+            total = db.execute(count_sql, params).fetchone()[0]
+
         return Result(
             items=[
                 Evidence(
@@ -129,7 +132,7 @@ class Tools:
                 )
                 for r in rows[: args.limit]
             ],
-            total_matched=len(rows),
+            total_matched=total,
             truncated=len(rows) > args.limit,
         )
 
@@ -140,6 +143,7 @@ class Tools:
                 "ORDER BY status_code DESC,start_ns,span_id LIMIT 201",
                 (args.trace_id,),
             ).fetchall()
+        path = critical_path([dict(row) for row in rows[:200]])
         items = []
         for row in rows[:200]:
             attrs = {
@@ -148,6 +152,7 @@ class Tools:
                 if k in ("delivery_id", "attempt")
                 or k.startswith(("http.", "db.", "error.", "retry.", "attempt.", "status."))
             }
+            attrs["critical_path_estimate"] = row["span_id"] in path
             attrs.update(
                 status_code=row["status_code"],
                 parent_span_id=row["parent_span_id"],
@@ -165,7 +170,14 @@ class Tools:
                     attrs=attrs,
                 )
             )
-        return cap(Result(items=items, total_matched=len(rows), truncated=len(rows) > 200))
+        return cap(
+            Result(
+                items=items,
+                total_matched=len(rows),
+                truncated=len(rows) > 200,
+                hint="Critical path estimate: exclusive-time parent chain " + "/".join(path),
+            )
+        )
 
     def list_error_spikes(self, args: Spikes) -> Result:
         width = args.end - args.start

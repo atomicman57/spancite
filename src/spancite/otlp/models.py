@@ -13,11 +13,20 @@ class Span(WireModel):
     parentSpanId: str = Field(default="", pattern=r"^(?:[0-9a-fA-F]{16})?$")
     name: str = Field(max_length=8192)
     kind: int = Field(default=0, strict=True, ge=0, le=5)
-    startTimeUnixNano: int = Field(ge=0)
-    endTimeUnixNano: int = Field(ge=0)
+    startTimeUnixNano: int = Field(ge=0, le=2**63 - 1)
+    endTimeUnixNano: int = Field(ge=0, le=2**63 - 1)
     attributes: list[dict[str, Any]] = Field(default_factory=list)
     status: dict[str, Any] = Field(default_factory=dict)
     events: list[dict[str, Any]] = Field(default_factory=list)
+
+    @field_validator("startTimeUnixNano", "endTimeUnixNano", mode="before")
+    @classmethod
+    def timestamps(cls, value: Any) -> Any:
+        if type(value) is not int and not (
+            isinstance(value, str) and value.isascii() and value.isdecimal()
+        ):
+            raise ValueError("timestamp must be integer nanoseconds or a decimal string")
+        return value
 
     @model_validator(mode="after")
     def times(self) -> "Span":
@@ -32,7 +41,7 @@ class Span(WireModel):
 
 
 class Log(WireModel):
-    timeUnixNano: int = Field(ge=0)
+    timeUnixNano: int = Field(ge=0, le=2**63 - 1)
     severityNumber: int = Field(default=0, strict=True, ge=0, le=24)
     body: dict[str, Any] = Field(default_factory=dict)
     traceId: str = Field(default="", pattern=r"^(?:[0-9a-fA-F]{32})?$")
@@ -42,6 +51,8 @@ class Log(WireModel):
     @field_validator("timeUnixNano", mode="before")
     @classmethod
     def integer_timestamp(cls, value: Any) -> Any:
-        if isinstance(value, bool) or isinstance(value, float):
+        if type(value) is not int and not (
+            isinstance(value, str) and value.isascii() and value.isdecimal()
+        ):
             raise ValueError("timestamp must be an integer or decimal string")
         return value

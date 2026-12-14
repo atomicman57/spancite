@@ -1,0 +1,28 @@
+# Incident report
+
+Fixture oracle, not a model prediction
+
+Status: complete
+
+delivery delay
+
+## Induced fixture fault
+
+supported, high
+
+Observed fault evidence
+Evidence: span:08ac440fd7aa4e5411e6366620b4544c/dfb1c2a5e05bb0dc
+POST  \{&quot;critical\_path\_estimate&quot;: true, &quot;duration\_ns&quot;: 141166, &quot;error.type&quot;: &quot;429&quot;, &quot;http.response.status\_code&quot;: 429, &quot;parent\_span\_id&quot;: &quot;&quot;, &quot;status\_code&quot;: 2\}
+
+Observed fault evidence
+Evidence: span:16067ff18a0229c4a793662935facc45/d458c8764dc403bb
+POST  \{&quot;critical\_path\_estimate&quot;: true, &quot;duration\_ns&quot;: 234875, &quot;error.type&quot;: &quot;429&quot;, &quot;http.response.status\_code&quot;: 429, &quot;parent\_span\_id&quot;: &quot;&quot;, &quot;status\_code&quot;: 2\}
+
+Observed fault evidence
+Evidence: span:5fc051c60b7324dc17000b6acb3f3c71/af602b39da069e19
+POST  \{&quot;critical\_path\_estimate&quot;: true, &quot;duration\_ns&quot;: 910292, &quot;error.type&quot;: &quot;429&quot;, &quot;http.response.status\_code&quot;: 429, &quot;parent\_span\_id&quot;: &quot;&quot;, &quot;status\_code&quot;: 2\}
+
+## Not investigated
+
+Replay source: synthetic scripted responses over captured local telemetry. $0.
+Citation validity: 1.0

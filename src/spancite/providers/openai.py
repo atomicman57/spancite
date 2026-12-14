@@ -33,6 +33,9 @@ class OpenAIProvider:
     async def complete(self, request: CompletionRequest) -> CompletionResponse:
         messages: list[dict[str, Any]] = []
         for message in request.messages:
+            if message.role == "assistant" and message.provider_state:
+                messages.extend(message.provider_state)
+                continue
             if message.role == "tool":
                 messages.append(
                     {
@@ -57,6 +60,7 @@ class OpenAIProvider:
             "model": self.model,
             "input": messages,
             "store": False,
+            "include": ["reasoning.encrypted_content"],
             "max_output_tokens": request.max_output_tokens,
             "tools": [
                 {
@@ -73,7 +77,7 @@ class OpenAIProvider:
             kwargs["tool_choice"] = {"type": "function", "name": request.tool_choice}
         if self.temperature is not None:
             kwargs["temperature"] = self.temperature
-        raw = (await self.client.responses.create(**kwargs)).model_dump()
+        raw = (await self.client.responses.create(**kwargs)).model_dump(exclude_none=True)
         calls = [
             ToolCall(id=b["call_id"], name=b["name"], arguments=json.loads(b["arguments"]))
             for b in raw["output"]
@@ -88,6 +92,7 @@ class OpenAIProvider:
             reason = "error"
         usage = raw.get("usage") or {}
         return CompletionResponse(
+            provider_state=raw["output"],
             calls=calls,
             text="".join(c["text"] for c in content if c["type"] == "output_text"),
             stop_reason=reason,

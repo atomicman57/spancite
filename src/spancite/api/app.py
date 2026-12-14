@@ -25,6 +25,7 @@ from spancite.store.ingest import ingest
 from spancite.store.investigations import persist, recover
 from spancite.telemetry import (
     citations,
+    configure_tracing,
     duration,
     investigations,
     log,
@@ -47,6 +48,7 @@ def create_app(settings: Settings, factory: Callable[[], Provider] | None = None
         initialize(settings.database)
         recover(settings.database)
         setup_logging()
+        configure_tracing(settings.otlp_endpoint)
         yield
         for task in tasks:
             task.cancel()
@@ -120,7 +122,10 @@ def create_app(settings: Settings, factory: Callable[[], Provider] | None = None
         bind_contextvars(investigation_id=ident)
         started = time.monotonic()
         try:
-            with tracer.start_as_current_span("invoke_agent spancite"):
+            with tracer.start_as_current_span("invoke_agent spancite") as span:
+                span.set_attribute("gen_ai.operation.name", "invoke_agent")
+                span.set_attribute("gen_ai.agent.name", "spancite")
+                bind_contextvars(trace_id=f"{span.get_span_context().trace_id:032x}")
                 result = await investigate(
                     incident, Tools(settings.database), provider, Limits(), time.monotonic
                 )

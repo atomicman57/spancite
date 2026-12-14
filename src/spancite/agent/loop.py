@@ -64,19 +64,29 @@ async def investigate(
     def finish(report: Report) -> Investigation:
         return Investigation(report, ledger, budget.usage, raw, tuple(steps), outcome)
 
+    locks: dict[str, asyncio.Lock] = {}
+
     async def execute(call: ToolCall) -> Result:
         key = json.dumps([call.name, call.arguments], sort_keys=True)
-        if key in cache:
-            return cache[key].model_copy(update={"already_retrieved": True})
-        result = (
-            await asyncio.to_thread(tools.call, call.name, call.arguments)
-            if call.name in AGENT_TOOLS
-            else Result(error="unknown_tool")
-        )
-        tool_metric.labels(call.name, result.error or "ok").inc()
-        ledger.add(result)
-        cache[key] = result
-        return result
+        lock = locks.setdefault(key, asyncio.Lock())
+        async with lock:
+            if key in cache:
+                return cache[key].model_copy(update={"already_retrieved": True})
+            with tracer.start_as_current_span("execute_tool " + call.name) as span:
+                span.set_attribute("gen_ai.operation.name", "execute_tool")
+                span.set_attribute("gen_ai.tool.name", call.name)
+                span.set_attribute("gen_ai.tool.call.id", call.id)
+                result = (
+                    await asyncio.to_thread(tools.call, call.name, call.arguments)
+                    if call.name in AGENT_TOOLS
+                    else Result(error="unknown_tool")
+                )
+            tool_metric.labels(
+                call.name if call.name in AGENT_TOOLS else "unknown", result.error or "ok"
+            ).inc()
+            ledger.add(result)
+            cache[key] = result
+            return result
 
     # One final submit-only turn follows step exhaustion, within the remaining resource budget.
     for step in range(limits.max_steps + 1):
@@ -95,7 +105,10 @@ async def investigate(
             async with asyncio.timeout(
                 max(0.001, limits.wall_clock_seconds - (clock() - budget.started))
             ):
-                with tracer.start_as_current_span("chat " + provider.name):
+                with tracer.start_as_current_span(
+                    "chat " + str(getattr(provider, "model", provider.name))
+                ) as chat_span:
+                    chat_span.set_attribute("gen_ai.operation.name", "chat")
                     reply = await provider.complete(request)
         except TimeoutError:
             outcome = "wall_clock"
@@ -120,9 +133,27 @@ async def investigate(
             messages.append(Message(role="user", content="Use a tool or submit_report."))
             continue
         # Preserve valid provider message history, including every accepted tool call.
-        calls = reply.calls[: limits.max_calls_per_step]
-        messages.append(Message(role="assistant", content=reply.text, calls=calls))
+        if len(reply.calls) > limits.max_calls_per_step:
+            outcome = "tool_call_limit"
+            return finish(empty_report("budget_exhausted", outcome))
+        seen_ids: set[str] = set()
+        calls = []
+        for call in reply.calls:
+            if call.id not in seen_ids:
+                calls.append(call)
+                seen_ids.add(call.id)
+        messages.append(
+            Message(
+                role="assistant",
+                content=reply.text,
+                calls=calls,
+                provider_state=reply.provider_state,
+            )
+        )
         submit = next((c for c in calls if c.name == "submit_report"), None)
+        if submit and len(calls) > 1:
+            outcome = "mixed_terminal_calls"
+            return finish(empty_report("partial", outcome))
         if submit:
             try:
                 report = Report.model_validate_json(json.dumps(submit.arguments))

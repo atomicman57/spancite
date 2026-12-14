@@ -1,0 +1,108 @@
+# Runs only when a v* tag is pushed (never on pull requests or branch pushes).
+#
+# image:   build deploy/Dockerfile for the runner's architecture, check that
+#          `spancite --version` prints the tag and Trivy-scan it; then build and
+#          push linux/amd64 + linux/arm64 to ghcr.io/<owner>/<repo>, attest
+#          build provenance and generate an SPDX SBOM of the pushed image.
+# Releases and tags require separate owner authorization. This file does not create releases.
+#
+# Every action is pinned to a full commit SHA with its release tag in a trailing
+# comment; Dependabot (.github/dependabot.yml) proposes updates.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # github.repository is already lowercase for this repo; GHCR requires it.
+  IMAGE: ghcr.io/${{ github.repository }}
+  SMOKE_TAG: spancite:release-smoke
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write # push to GHCR
+      id-token: write # sign the provenance attestation
+      attestations: write
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build native image for the smoke test
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: deploy/Dockerfile
+          load: true
+          tags: ${{ env.SMOKE_TAG }}
+          build-args: VERSION=${{ github.ref_name }}
+      - name: spancite --version reports the tag
+        run: |
+          out=$(docker run --rm "$SMOKE_TAG" --version)
+          echo "spancite --version: $out"
+          grep -qxF -- "$GITHUB_REF_NAME" <<<"$out"
+      - name: Trivy image scan (gate before pushing)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          trivy-config: trivy.yaml
+          image-ref: ${{ env.SMOKE_TAG }}
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+          ignore-unfixed: true
+
+      - name: Image tags and labels
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push linux/amd64 + linux/arm64
+        id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: deploy/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: VERSION=${{ github.ref_name }}
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+      - name: SBOM (SPDX) of the pushed image
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: ${{ env.IMAGE }}@${{ steps.push.outputs.digest }}
+          registry-username: ${{ github.actor }}
+          registry-password: ${{ secrets.GITHUB_TOKEN }}
+          format: spdx-json
+          artifact-name: spancite-${{ github.ref_name }}.spdx.json
+          output-file: spancite-${{ github.ref_name }}.spdx.json
+          upload-release-assets: false # the release job attaches it

@@ -62,3 +62,33 @@ def test_recovery_and_openapi(tmp_path):
     )
     with pytest.raises(ValueError):
         create_app(Settings(bearer_token=None))
+
+
+def test_admission_is_bounded_and_shutdown_marks_interrupted(tmp_path):
+    import asyncio
+
+    from spancite.providers.base import CompletionResponse
+
+    class SlowProvider:
+        name = "slow-test"
+
+        async def complete(self, request):
+            await asyncio.sleep(60)
+            return CompletionResponse()
+
+    config = settings(tmp_path)
+    config.max_concurrency = 1
+    with TestClient(create_app(config, lambda: SlowProvider())) as client:
+        client.headers["Authorization"] = "Bearer test-only"
+        incident = {"title": "bounded", "start": 0, "end": 1000}
+        ident = client.post("/api/incidents", json=incident).json()["incident_id"]
+        first = client.post(f"/api/incidents/{ident}/investigate")
+        assert first.status_code == 202
+        assert client.post(f"/api/incidents/{ident}/investigate").status_code == 429
+        run_id = first.json()["investigation_id"]
+    with connection(config.database, readonly=True) as db:
+        row = db.execute(
+            "SELECT status,verification FROM investigations WHERE investigation_id=?", (run_id,)
+        ).fetchone()
+        assert row["status"] == "failed"
+        assert "interrupted" in row["verification"]

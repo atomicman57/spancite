@@ -1,0 +1,24 @@
+{
+  "request_hash": "4e441aff445904c4a14e36aa44c6df546ce89c0c8d8440088f8fbf205e0546a2",
+  "response": {
+    "calls": [
+      {
+        "arguments": {
+          "trace_id": "3b5a54efd98be5b579e68c7a6e881e43"
+        },
+        "id": "trace-0",
+        "name": "get_trace"
+      }
+    ],
+    "provider_state": [],
+    "stop_reason": "tool_use",
+    "text": "",
+    "usage": {
+      "cached_input_tokens": 0,
+      "cost_usd": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    }
+  },
+  "source": "synthetic-scripted"
+}

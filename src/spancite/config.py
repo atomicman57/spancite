@@ -11,4 +11,5 @@ class Settings(BaseSettings):
     bearer_token: SecretStr | None = None
     max_body_bytes: int = Field(default=4 * 1024 * 1024, gt=0)
     max_concurrency: int = Field(default=2, ge=1, le=16)
+    otlp_endpoint: str | None = None
     log_payloads: bool = False

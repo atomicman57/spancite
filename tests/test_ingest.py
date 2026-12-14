@@ -92,3 +92,16 @@ def test_logs_fts_and_secret_redaction(tmp_path):
         ).fetchone()
         assert row and "secret" not in row[0] and "private" not in row[0]
         assert db.execute("SELECT count(*) FROM logs").fetchone()[0] == 1
+
+
+@pytest.mark.parametrize("stamp", [True, 1.5, "1.0", "-1", str(2**64)])
+def test_bad_span_timestamps_are_partial_rejections(tmp_path, stamp):
+    path = tmp_path / "bad.db"
+    initialize(path)
+    result = ingest(path, payload(startTimeUnixNano=stamp), "traces")
+    assert result["partialSuccess"]["rejectedSpans"] == "1"
+
+
+def test_truncated_gzip_is_validation_error():
+    with pytest.raises(ValueError, match="invalid gzip"):
+        decode(gzip.compress(b"{}")[:5], compressed=True)
