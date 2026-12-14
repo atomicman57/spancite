@@ -4,6 +4,7 @@ from typing import Any
 
 from pydantic import BaseModel, ValidationError
 
+from spancite.agent.guard import sanitize
 from spancite.store.db import connection
 from spancite.store.ingest import stable_id
 from spancite.tools.models import (
@@ -37,7 +38,22 @@ def specs() -> list[dict[str, Any]]:
     ]
 
 
+def clean_values(value: Any) -> Any:
+    if isinstance(value, str):
+        return sanitize(value, 500)
+    if isinstance(value, dict):
+        return {sanitize(str(k), 200): clean_values(v) for k, v in list(value.items())[:128]}
+    if isinstance(value, list):
+        return [clean_values(v) for v in value[:50]]
+    return value
+
+
 def cap(result: Result, maximum: int = 8192) -> Result:
+    for item in result.items:
+        item.text = sanitize(item.text)
+        item.service = sanitize(item.service, 200)
+        # Sanitize nested attribute strings without changing numeric values.
+        item.attrs = clean_values(item.attrs)
     while len(result.model_dump_json().encode()) > maximum and result.items:
         result.items.pop()
         result.truncated = True

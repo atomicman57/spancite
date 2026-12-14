@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pydantic import ValidationError
 
 from spancite.agent.budget import Budget, Limits
+from spancite.agent.guard import envelope, new_boundary
 from spancite.agent.ledger import EvidenceLedger
 from spancite.agent.prompt import PROMPT, SUBMIT
 from spancite.agent.report import Incident, Report, empty_report
@@ -33,6 +34,7 @@ async def investigate(
     messages = [Message(role="system", content=PROMPT)]
     briefing = tools.call("list_error_spikes", {"start": incident.start, "end": incident.end})
     ledger.add(briefing)
+    boundary = new_boundary()
     messages.append(
         Message(
             role="user",
@@ -41,6 +43,7 @@ async def investigate(
             ),
         )
     )
+    messages[-1].content = envelope(messages[-1].content, boundary, "briefing")
     cache: dict[str, Result] = {}
     steps: list[dict[str, str]] = []
     repairs = 0
@@ -144,5 +147,11 @@ async def investigate(
         for call, task in zip(calls, tasks, strict=True):
             result = task.result()
             steps.append({"kind": "tool", "name": call.name, "error": result.error or ""})
-            messages.append(Message(role="tool", call_id=call.id, content=result.model_dump_json()))
+            messages.append(
+                Message(
+                    role="tool",
+                    call_id=call.id,
+                    content=envelope(result.model_dump_json(), boundary),
+                )
+            )
     return finish(empty_report("budget_exhausted", "max_steps"))
