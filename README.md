@@ -122,7 +122,7 @@ No LangChain, vector database, multi-agent orchestration, metrics-signal ingesti
 
 [Security policy](SECURITY.md) · [Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Measured offline benchmarks](bench/results/README.md)
 
-No tags or releases have been created. Release configuration is present for separately authorized tags, with multi-architecture images, SBOM and provenance. MIT © Blessing Adesina Philips.
+The [v0.1.0 tag](https://github.com/atomicman57/spancite/tree/v0.1.0) is available. No GitHub Release has been published. Release configuration is present for separately authorized tags, with multi-architecture images, SBOM and provenance. MIT © Blessing Adesina Philips.
 
 HTTP investigations default to `SPANCITE_PROVIDER=replay`. To opt into live calls,
 install the matching extra and set `SPANCITE_PROVIDER=anthropic` or `openai`,
