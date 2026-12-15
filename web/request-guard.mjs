@@ -25,10 +25,17 @@ export function clientLimiter({ capacity = 20, rate = 0.5, maxClients = 4096,
   };
 }
 
+// URL serializes equivalent IPv6 spellings to one bucket. Interface zone IDs
+// identify a local interface, not a distinct client address.
+function normalizeAddress(value) {
+  if (isIP(value) !== 6) return value;
+  return new URL(`http://[${value.split("%", 1)[0]}]/`).hostname.slice(1, -1);
+}
+
 // Behind one trusted proxy, only the hop it appended (the last entry) is not
 // client-controlled. Node joins repeated X-Forwarded-For fields with ", ".
 export function clientAddress(req, trustForwardedFor = false) {
   const header = req.headers["x-forwarded-for"];
   const last = typeof header === "string" ? header.slice(header.lastIndexOf(",") + 1).trim() : "";
-  return trustForwardedFor && isIP(last) ? last : req.socket.remoteAddress || "unknown";
+  return normalizeAddress(trustForwardedFor && isIP(last) ? last : req.socket.remoteAddress || "unknown");
 }

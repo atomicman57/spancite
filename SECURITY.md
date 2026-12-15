@@ -29,9 +29,11 @@ bucket remains the aggregate bound.
 `node web/server.mjs` runs the independent Node guard for committed static assets.
 A static hosting provider does not execute either guard unless configured to run
 that server. Both servers ignore `X-Forwarded-For` by default. Set
-`SPANCITE_DEMO_TRUST_FORWARDED_FOR=1` only behind a trusted proxy that replaces that
-header and blocks direct access. The last `X-Forwarded-For` entry, which that proxy
-appended, then identifies the client; earlier entries are client-controlled and
-ignored, and an invalid last entry falls back to the connecting address.
+`SPANCITE_DEMO_TRUST_FORWARDED_FOR=1` only behind a trusted proxy that overwrites the
+header with the client address or appends the connecting client address, and
+blocks direct access. Passing the header through unchanged makes it spoofable.
+The last `X-Forwarded-For` entry supplied by that proxy identifies the client;
+earlier entries are client-controlled and ignored, and an invalid last entry
+falls back to the connecting address.
 The Python demo disables Uvicorn's implicit proxy-header processing. Both demo
 servers support HEAD on their GET routes.
