@@ -127,6 +127,8 @@ class DemoGuard:
                 host = str(ip_address(forwarded.rsplit(b",", 1)[-1].decode().strip()))
             except ValueError:
                 pass
+        # Zone IDs describe a local interface, not a different client address.
+        host = host.split("%", 1)[0]
         with self.lock:
             now = self.clock()
             while self.clients:
