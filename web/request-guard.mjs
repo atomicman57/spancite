@@ -25,8 +25,10 @@ export function clientLimiter({ capacity = 20, rate = 0.5, maxClients = 4096,
   };
 }
 
+// Behind one trusted proxy, only the hop it appended (the last entry) is not
+// client-controlled. Node joins repeated X-Forwarded-For fields with ", ".
 export function clientAddress(req, trustForwardedFor = false) {
   const header = req.headers["x-forwarded-for"];
-  const first = typeof header === "string" ? header.split(",", 1)[0].trim() : "";
-  return trustForwardedFor && isIP(first) ? first : req.socket.remoteAddress || "unknown";
+  const last = typeof header === "string" ? header.slice(header.lastIndexOf(",") + 1).trim() : "";
+  return trustForwardedFor && isIP(last) ? last : req.socket.remoteAddress || "unknown";
 }

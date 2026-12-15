@@ -173,6 +173,25 @@ def test_client_buckets_evict_idle_and_lru_and_ignore_spoofed_headers():
     assert trusted._allow_client(scope("proxy"))
     assert trusted._allow_client(scope("proxy", b"198.51.100.2, 192.0.2.1"))
     assert trusted._allow_client(scope("proxy", b"bad"))
+    assert list(trusted.clients) == ["198.51.100.1", "192.0.2.1", "proxy"]
+
+
+def test_trusted_forwarded_for_uses_the_hop_the_proxy_appended():
+    guard = DemoGuard(FastAPI(), burst=1, rate=0, trust_forwarded_for=True)
+
+    def scope(*values):
+        return {"client": ("proxy", 9), "headers": [(b"X-Forwarded-For", v) for v in values]}
+
+    assert guard._allow_client(scope(b"192.0.2.7"))
+    # A client cannot rotate buckets by prepending addresses, in one field or
+    # in a repeated one placed before the proxy's field.
+    assert not guard._allow_client(scope(b"198.51.100.9, 192.0.2.7"))
+    assert not guard._allow_client(scope(b"198.51.100.8", b"192.0.2.7"))
+    # An invalid last hop falls back to the socket peer, never to earlier,
+    # client-supplied entries.
+    assert guard._allow_client(scope(b"192.0.2.7", b"not-an-ip"))
+    assert not guard._allow_client(scope(b"192.0.2.7, not-an-ip"))
+    assert list(guard.clients) == ["192.0.2.7", "proxy"]
 
 
 def test_bundled_scenario_ignores_cwd(tmp_path, monkeypatch):

@@ -30,6 +30,8 @@ bucket remains the aggregate bound.
 A static hosting provider does not execute either guard unless configured to run
 that server. Both servers ignore `X-Forwarded-For` by default. Set
 `SPANCITE_DEMO_TRUST_FORWARDED_FOR=1` only behind a trusted proxy that replaces that
-header and blocks direct access; the first valid IP then identifies the client.
+header and blocks direct access. The last `X-Forwarded-For` entry, which that proxy
+appended, then identifies the client; earlier entries are client-controlled and
+ignored, and an invalid last entry falls back to the connecting address.
 The Python demo disables Uvicorn's implicit proxy-header processing. Both demo
 servers support HEAD on their GET routes.
