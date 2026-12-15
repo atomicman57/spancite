@@ -31,11 +31,11 @@ const headers = {
 };
 
 function limiter(capacity, refill) {
-  return { tokens: capacity, capacity, refill, last: Date.now() / 1000 };
+  return { tokens: capacity, capacity, refill, last: performance.now() / 1000 };
 }
 
 function allow(bucket) {
-  const now = Date.now() / 1000;
+  const now = performance.now() / 1000;
   bucket.tokens = Math.min(bucket.capacity, bucket.tokens + (now - bucket.last) * bucket.refill);
   bucket.last = now;
   if (bucket.tokens < 1) return false;

@@ -23,7 +23,12 @@ test("bucket refills and ignores forwarded addresses unless explicitly trusted",
   assert.equal(allow("a"), true);
   const req = { headers: { "x-forwarded-for": "198.51.100.1, 192.0.2.1" }, socket: { remoteAddress: "127.0.0.1" } };
   assert.equal(clientAddress(req), "127.0.0.1");
-  assert.equal(clientAddress(req, true), "198.51.100.1");
+  assert.equal(clientAddress(req, true), "192.0.2.1");
+  // Prepended entries cannot change the bucket; a bad last hop falls back to the peer.
+  req.headers["x-forwarded-for"] = "203.0.113.5, 198.51.100.1, 192.0.2.1";
+  assert.equal(clientAddress(req, true), "192.0.2.1");
+  req.headers["x-forwarded-for"] = "192.0.2.1, bad";
+  assert.equal(clientAddress(req, true), "127.0.0.1");
   req.headers["x-forwarded-for"] = "invalid";
   assert.equal(clientAddress(req, true), "127.0.0.1");
   assert.equal(clientAddress({ headers: {}, socket: {} }), "unknown");

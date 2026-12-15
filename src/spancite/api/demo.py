@@ -115,9 +115,16 @@ class DemoGuard:
         client = scope.get("client")
         host = str(client[0]) if isinstance(client, tuple) and client else "unknown"
         if self.trust_forwarded_for:
-            forwarded = dict(scope.get("headers", [])).get(b"x-forwarded-for", b"")
+            # The trusted proxy appends the address it accepted the connection
+            # from, so only the last hop is not client-controlled. Repeated
+            # fields form one comma-separated list (RFC 9110 section 5.3).
+            forwarded = b",".join(
+                value
+                for key, value in scope.get("headers", [])
+                if key.lower() == b"x-forwarded-for"
+            )
             try:
-                host = str(ip_address(forwarded.split(b",", 1)[0].decode().strip()))
+                host = str(ip_address(forwarded.rsplit(b",", 1)[-1].decode().strip()))
             except ValueError:
                 pass
         with self.lock:
