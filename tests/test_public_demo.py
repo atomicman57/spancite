@@ -255,3 +255,20 @@ def _invoke(
 
     asyncio.run(app(scope, receive, send))
     return status["code"], b"".join(chunks)
+
+
+def test_demo_rate_limit_ignores_ipv6_zone_ids():
+    from spancite.api.demo import DemoGuard
+
+    for trusted in (False, True):
+        guard = DemoGuard(FastAPI(), burst=1, rate=0, trust_forwarded_for=trusted)
+
+        def scope(zone):
+            address = f"fe80::1234%{zone}"
+            return {"client": (address, 9), "headers": [(b"x-forwarded-for", address.encode())]}
+
+        assert guard._allow_client(scope("interface-a"))
+        assert not guard._allow_client(scope("interface-b"))
+        assert not guard._allow_client(
+            {"client": ("fe80::1234", 9), "headers": [(b"x-forwarded-for", b"fe80::1234")]}
+        )
