@@ -29,5 +29,5 @@ which checks/synchronizes the environment before running the same commands.
 Literal `&quot;` text in the terminal media is the renderer's intentional HTML
 escaping of untrusted evidence for safe Markdown/HTML output. A plain terminal
 does not decode those entities. The recording reflects that output without
-rewriting evidence. Its `$0` cost predates this follow-up's fixed four-decimal
-CLI formatting (`$0.0000` for the free replay); the fixture cost is unchanged.
+rewriting evidence. Its `$0` cost predates this follow-up's fixed six-decimal
+CLI formatting (`$0.000000` for the free replay); the fixture cost is unchanged.

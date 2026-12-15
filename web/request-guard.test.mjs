@@ -33,3 +33,16 @@ test("bucket refills and ignores forwarded addresses unless explicitly trusted",
   assert.equal(clientAddress(req, true), "127.0.0.1");
   assert.equal(clientAddress({ headers: {}, socket: {} }), "unknown");
 });
+
+test("equivalent IPv6 addresses share one limiter bucket", () => {
+  const allow = clientLimiter({ capacity: 1, rate: 0 });
+  const address = (ip, forwarded = false) => clientAddress({
+    headers: { "x-forwarded-for": ip }, socket: { remoteAddress: ip },
+  }, forwarded);
+  assert.equal(address("0:0:0:0:0:0:0:1"), "::1");
+  assert.equal(address("0::1", true), "::1");
+  assert.equal(allow(address("::1")), true);
+  assert.equal(allow(address("0::1", true)), false);
+  assert.equal(address("2001:0DB8:0000:0:0:0:0:1"), "2001:db8::1");
+  assert.equal(address("fe80:0:0:0:0:0:0:1%en0"), "fe80::1");
+});
