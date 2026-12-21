@@ -38,7 +38,7 @@ jobs:
           SPANCITE_NIGHTLY_MAX_USD: ${{ vars.SPANCITE_NIGHTLY_MAX_USD || '1' }}
           SPANCITE_EVAL_ARTIFACT_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}#artifacts
         run: uv run --all-extras python tools/live_eval.py --k 5 --max-usd "$SPANCITE_NIGHTLY_MAX_USD"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: live-eval-reports
